@@ -13,9 +13,9 @@ public class UserDAO {
 
 	public boolean authenticate(String username, String password) throws SQLException {
 		String sql = "SELECT u.User_ID, u.Username, a.Role_Name " +
-						"FROM users u" +
-						"JOIN actors a ON u.Role_ID = a.Role_ID " +
-						"WHERE u.Username = ? AND u.Password_Hash = ?";
+	             "FROM users u " + 
+	             "JOIN actors a ON u.Role_ID = a.Role_ID " +
+	             "WHERE u.Username = ? AND u.Password_Hash = ?";
 		
 		try (Connection conn = DbConnection.getConnection();
 			 PreparedStatement stmt = conn.prepareStatement(sql)) {

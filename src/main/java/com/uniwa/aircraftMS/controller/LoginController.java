@@ -34,8 +34,7 @@ public class LoginController {
             if (userDAO.authenticate(username, password)) {
                 AlertWrapper.showSuccess("Επιτυχία", "Η σύνδεση πραγματοποιήθηκε επιτυχώς!");
                 Stage currentStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-                WindowWrapper.changeWindow(currentStage, "/com/uniwa/aircraftMS/view/mainMenu.fxml", "Σύστημα Διαχείρισης Πτήσεων & Στόλου");
-            } else {
+                WindowWrapper.changeWindow(currentStage, "/com/uniwa/aircraftMS/view/mainMenu.fxml", "Σύστημα Διαχείρισης Πτήσεων & Στόλου");            } else {
                 AlertWrapper.showError("Αποτυχία Σύνδεσης", "Λανθασμένο username ή/και password.");
             }
         } catch (SQLException e) {

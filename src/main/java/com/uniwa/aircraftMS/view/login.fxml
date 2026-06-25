@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox alignment="CENTER" spacing="15.0" prefWidth="350.0" prefHeight="250.0" 
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://fxml.com/fxml/1" 
+      fx:controller="com.uniwa.aircraftMS.controller.LoginController">
+    
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0"/>
+    </padding>
+
+    <Label text="Σύστημα Διαχείρισης Πτήσεων &amp; Στόλου" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+    
+    <TextField fx:id="usernameField" promptText="Όνομα Χρήστη (Username)"/>
+    <PasswordField fx:id="passwordField" promptText="Κωδικός Πρόσβασης (Password)"/>
+    
+    <Button text="Είσοδος στο Σύστημα" onAction="#handleLogin" prefWidth="150.0"/>
+</VBox>

@@ -11,19 +11,20 @@ import javafx.stage.Stage;
 public class WindowWrapper {
 	
 	public static void changeWindow(Stage currentStage, String fxmlPath, String title) {
-		try {
-			FXMLLoader loader = new FXMLLoader(WindowWrapper.class.getResource(fxmlPath));
-			Parent root = loader.load();
-			Scene scene = new Scene(root);
-			
-			currentStage.setTitle(title);
-			currentStage.setScene(scene);
-			currentStage.centerOnScreen();
-			currentStage.show();
-		} catch (IOException e) {
-			AlertWrapper.showError("UI Error", "Could not load the view: " + fxmlPath);
-		}
-	}
+        try {
+            FXMLLoader loader = new FXMLLoader(WindowWrapper.class.getResource(fxmlPath));
+            Parent root = loader.load();
+
+            Scene scene = new Scene(root);
+            currentStage.setTitle(title);
+            currentStage.setScene(scene);
+            currentStage.centerOnScreen();
+            currentStage.show();
+        } catch (Exception e) {
+            e.printStackTrace();
+            AlertWrapper.showError("UI Error", "Could not load the view: " + fxmlPath);
+        }
+    }
 	
 	public static Stage openModal(String fxmlPath, String title, Stage owner) {
 		try {

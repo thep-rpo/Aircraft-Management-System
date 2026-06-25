@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+
+<BorderPane prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.uniwa.aircraftMS.controller.MainMenuController">
+
+    <top>
+        <MenuBar fx:id="menuBar" BorderPane.alignment="CENTER"/>
+    </top>
+
+    <center>
+        <StackPane fx:id="contentArea" BorderPane.alignment="CENTER"/>
+    </center>
+
+    <bottom>
+        <HBox style="-fx-background-color: #e9ecef;" BorderPane.alignment="CENTER">
+            <padding>
+                <Insets bottom="5.0" left="10.0" right="10.0" top="5.0"/>
+            </padding>
+            <children>
+                <Label fx:id="lblStatus" text="Φόρτωση..." style="-fx-text-fill: #495057; -fx-font-style: italic;"/>
+            </children>
+        </HBox>
+    </bottom>
+
+</BorderPane>
