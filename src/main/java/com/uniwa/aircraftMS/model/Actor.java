@@ -11,7 +11,6 @@ public class Actor {
         this.roleName = roleName;
     }
 
-    // Getters και Setters
     public int getRoleId() { return roleId; }
     public void setRoleId(int roleId) { this.roleId = roleId; }
 
