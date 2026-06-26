@@ -12,31 +12,34 @@ import java.util.List;
 import com.uniwa.aircraftMS.model.Contract;
 
 public class ContractDAO extends BaseDAO<Contract> {
-	@Override
+	
+    @Override
     public boolean insert(Contract c) {
-        String sql = "INSERT INTO contracts (Model_ID, Quantity, Total_Cost, Delivery_Date, Status, Settlement_Amount) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO contracts (Model_ID, Quantity, Total_Cost, Status, Settlement_Amount, Cancellation_Date, Cancellation_Doc) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, c.getModelId());
             stmt.setInt(2, c.getQuantity());
             stmt.setLong(3, c.getTotalCost());
-            stmt.setDate(4, c.getDeliveryDate() != null ? Date.valueOf(c.getDeliveryDate()) : null);
-            stmt.setString(5, c.getStatus());
-            stmt.setLong(6, c.getSettlementAmount());
+            stmt.setString(4, c.getStatus());
+            stmt.setLong(5, c.getSettlementAmount());
+            stmt.setDate(6, c.getCancellationDate() != null ? Date.valueOf(c.getCancellationDate()) : null);
+            stmt.setString(7, c.getCancellationDoc());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) { e.printStackTrace(); return false; }
     }
 
     @Override
     public boolean update(Contract c) {
-        String sql = "UPDATE contracts SET Model_ID=?, Quantity=?, Total_Cost=?, Delivery_Date=?, Status=?, Settlement_Amount=? WHERE Contract_ID=?";
+        String sql = "UPDATE contracts SET Model_ID=?, Quantity=?, Total_Cost=?, Status=?, Settlement_Amount=?, Cancellation_Date=?, Cancellation_Doc=? WHERE Contract_ID=?";
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, c.getModelId());
             stmt.setInt(2, c.getQuantity());
             stmt.setLong(3, c.getTotalCost());
-            stmt.setDate(4, c.getDeliveryDate() != null ? Date.valueOf(c.getDeliveryDate()) : null);
-            stmt.setString(5, c.getStatus());
-            stmt.setLong(6, c.getSettlementAmount());
-            stmt.setInt(7, c.getContractId());
+            stmt.setString(4, c.getStatus());
+            stmt.setLong(5, c.getSettlementAmount());
+            stmt.setDate(6, c.getCancellationDate() != null ? Date.valueOf(c.getCancellationDate()) : null);
+            stmt.setString(7, c.getCancellationDoc());
+            stmt.setInt(8, c.getContractId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) { e.printStackTrace(); return false; }
     }
@@ -76,9 +79,10 @@ public class ContractDAO extends BaseDAO<Contract> {
         c.setModelId(rs.getInt("Model_ID"));
         c.setQuantity(rs.getInt("Quantity"));
         c.setTotalCost(rs.getLong("Total_Cost"));
-        c.setDeliveryDate(rs.getDate("Delivery_Date") != null ? rs.getDate("Delivery_Date").toLocalDate() : null);
         c.setStatus(rs.getString("Status"));
         c.setSettlementAmount(rs.getLong("Settlement_Amount"));
+        c.setCancellationDate(rs.getDate("Cancellation_Date") != null ? rs.getDate("Cancellation_Date").toLocalDate() : null);
+        c.setCancellationDoc(rs.getString("Cancellation_Doc"));
         return c;
     }
 }

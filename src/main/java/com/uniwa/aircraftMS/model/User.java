@@ -1,30 +1,111 @@
 package com.uniwa.aircraftMS.model;
 
+import java.time.LocalDateTime;
+
 public class User {
 	private int userId;
     private String username;
     private String passwordHash;
     private int roleId;
+    private boolean isRoleAdmin;
+    private int failedLoginAttempts;
+    private java.time.LocalDateTime lockedUntil;
 
     public User() {}
 
-    public User(int userId, String username, String passwordHash, int roleId) {
-        this.userId = userId;
-        this.username = username;
-        this.passwordHash = passwordHash;
-        this.roleId = roleId;
-    }
+    
 
-    // Getters και Setters
-    public int getUserId() { return userId; }
-    public void setUserId(int userId) { this.userId = userId; }
+    public boolean isRoleAdmin() {
+		return isRoleAdmin;
+	}
 
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
+	public User(int userId, String username, String passwordHash, int roleId, boolean isRoleAdmin,
+			int failedLoginAttempts, LocalDateTime lockedUntil) {
+		super();
+		this.userId = userId;
+		this.username = username;
+		this.passwordHash = passwordHash;
+		this.roleId = roleId;
+		this.isRoleAdmin = isRoleAdmin;
+		this.failedLoginAttempts = failedLoginAttempts;
+		this.lockedUntil = lockedUntil;
+	}
 
-    public String getPasswordHash() { return passwordHash; }
-    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+	public void setRoleAdmin(boolean isRoleAdmin) {
+		this.isRoleAdmin = isRoleAdmin;
+	}
 
-    public int getRoleId() { return roleId; }
-    public void setRoleId(int roleId) { this.roleId = roleId; }
+
+
+	public int getFailedLoginAttempts() {
+		return failedLoginAttempts;
+	}
+
+
+
+	public void setFailedLoginAttempts(int failedLoginAttempts) {
+		this.failedLoginAttempts = failedLoginAttempts;
+	}
+
+
+
+	public java.time.LocalDateTime getLockedUntil() {
+		return lockedUntil;
+	}
+
+
+
+	public void setLockedUntil(java.time.LocalDateTime lockedUntil) {
+		this.lockedUntil = lockedUntil;
+	}
+
+
+
+	public int getUserId() {
+		return userId;
+	}
+
+
+
+	public void setUserId(int userId) {
+		this.userId = userId;
+	}
+
+
+
+	public String getUsername() {
+		return username;
+	}
+
+
+
+	public void setUsername(String username) {
+		this.username = username;
+	}
+
+
+
+	public String getPasswordHash() {
+		return passwordHash;
+	}
+
+
+
+	public void setPasswordHash(String passwordHash) {
+		this.passwordHash = passwordHash;
+	}
+
+
+
+	public int getRoleId() {
+		return roleId;
+	}
+
+
+
+	public void setRoleId(int roleId) {
+		this.roleId = roleId;
+	}
+
+
 }

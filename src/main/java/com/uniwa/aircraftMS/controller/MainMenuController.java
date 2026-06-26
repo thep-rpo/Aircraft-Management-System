@@ -10,8 +10,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+
 import java.io.IOException;
-import java.net.URL;
 
 public class MainMenuController {
 
@@ -29,29 +29,38 @@ public class MainMenuController {
         }
 
         String role = session.getRole();
+        boolean isRoleAdmin = session.isRoleAdmin(); 
         
         menuBar.getMenus().clear();
 
-        if (AccessManager.hasPermission(role, "AIRCRAFT_READ") || AccessManager.hasPermission(role, "AIRCRAFT_CRUD")) {
-            Menu m = new Menu("Αεροσκάφη");
-            MenuItem list = new MenuItem("Λίστα Στόλου");
+        if (AccessManager.hasPermission(role, isRoleAdmin, "AIRCRAFT_CRUD")) {
+            Menu m = new Menu("Στόλος");
+            MenuItem list = new MenuItem("Διαχείριση Αεροσκαφών");
             list.setOnAction(e -> loadView("aircrafts.fxml"));
             m.getItems().add(list);
             menuBar.getMenus().add(m);
         }
 
-        if (AccessManager.hasPermission(role, "FLIGHT_READ") || AccessManager.hasPermission(role, "FLIGHT_CRUD")) {
-            Menu m = new Menu("Πτήσεις");
-            MenuItem list = new MenuItem("Διαχείριση Πτήσεων");
+        if (AccessManager.hasPermission(role, isRoleAdmin, "CONTRACT_CRUD")) {
+            Menu m = new Menu("Προμήθειες");
+            MenuItem list = new MenuItem("Διαχείριση Συμβάσεων");
+            list.setOnAction(e -> loadView("contracts.fxml")); 
+            m.getItems().add(list);
+            menuBar.getMenus().add(m);
+        }
+
+        if (AccessManager.hasPermission(role, isRoleAdmin, "MISSION_CRUD")) {
+            Menu m = new Menu("Αποστολές");
+            MenuItem list = new MenuItem("Διαχείριση Αποστολών");
             list.setOnAction(e -> loadView("flights.fxml"));
             m.getItems().add(list);
             menuBar.getMenus().add(m);
         }
         
-        if (AccessManager.hasPermission(role, "USER_CRUD")) {
+        if (AccessManager.hasPermission(role, isRoleAdmin, "USER_CRUD")) {
             Menu m = new Menu("Διαχείριση");
-            MenuItem list = new MenuItem("Χρήστες");
-            list.setOnAction(e -> loadView("users.fxml"));
+            MenuItem list = new MenuItem("Χρήστες Συστήματος");
+            list.setOnAction(e -> loadView("users.fxml")); 
             m.getItems().add(list);
             menuBar.getMenus().add(m);
         }
@@ -62,13 +71,13 @@ public class MainMenuController {
         mAccount.getItems().add(mLogout);
         menuBar.getMenus().add(mAccount);
 
-        lblStatus.setText("Συνδεδεμένος ως: " + session.getUsername());
+        lblStatus.setText("Συνδεδεμένος ως: " + session.getUsername() + " (" + role + (isRoleAdmin ? " Admin" : "") + ")");
     }
 
     private void loadView(String fxmlFileName) {
         try {
-            URL fileUrl = getClass().getResource("/com/uniwa/aircraftMS/view/" + fxmlFileName);
-            Parent root = FXMLLoader.load(fileUrl);
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uniwa/aircraftMS/view/" + fxmlFileName));
+            Parent root = loader.load();
             contentArea.getChildren().clear();
             contentArea.getChildren().add(root);
         } catch (IOException e) {
@@ -84,10 +93,11 @@ public class MainMenuController {
 
     private void returnToLogin() {
         try {
-            URL fileUrl = getClass().getResource("/com/uniwa/aircraftMS/view/login.fxml"); 
-            Parent root = FXMLLoader.load(fileUrl);
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uniwa/aircraftMS/view/login.fxml"));
+            Parent root = loader.load();
             Stage stage = (Stage) menuBar.getScene().getWindow();
             stage.setScene(new Scene(root));
+            stage.setTitle("Σύστημα Διαχείρισης - Σύνδεση");
             stage.show();
         } catch (IOException e) {
             e.printStackTrace();
