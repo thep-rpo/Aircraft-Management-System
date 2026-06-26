@@ -7,7 +7,7 @@ import java.sql.SQLException;
 public class DbConnection {
 	private static final String URL = "jdbc:mariadb://127.0.0.1:3306/airforce_fleet_management";
 	private static final String USER = "root";
-	private static final String PASSWORD = "nvlch639";
+	private static final String PASSWORD = "";
 	
 	private static Connection connection;
 	
