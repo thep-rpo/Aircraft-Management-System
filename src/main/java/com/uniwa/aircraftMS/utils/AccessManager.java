@@ -1,23 +1,29 @@
 package com.uniwa.aircraftMS.utils;
 
-import java.util.*;
-
 public class AccessManager {
-    // Role -> (Entity_Action)
-    private static final Map<String, Set<String>> roles = new HashMap<>();
 
-    static {
-        roles.put("ADMINISTRATOR", new HashSet<>(Arrays.asList("AIRCRAFT_CRUD", "FLIGHT_CRUD", "USER_CRUD")));
+    public static boolean hasPermission(String role, boolean isRoleAdmin, String permission) {
         
-        roles.put("PILOT", new HashSet<>(Arrays.asList("FLIGHT_READ", "AIRCRAFT_READ")));
-        
-        roles.put("MECHANIC", new HashSet<>(Arrays.asList("AIRCRAFT_READ", "AIRCRAFT_UPDATE")));
-        
-        roles.put("PLANNER", new HashSet<>(Arrays.asList("FLIGHT_CRUD", "AIRCRAFT_READ")));
-    }
+        if ("Administrator".equals(role)) {
+            return true;
+        }
 
-    public static boolean hasPermission(String role, String permission) {
-        if ("ADMINISTRATOR".equalsIgnoreCase(role)) return true;
-        return roles.getOrDefault(role, Collections.emptySet()).contains(permission);
+        if ("USER_CRUD".equals(permission)) {
+            return isRoleAdmin;
+        }
+
+        switch (role) {
+            case "Supply Officer":
+                return permission.equals("CONTRACT_CRUD") || permission.equals("BUDGET_CRUD");
+            
+            case "Fleet Engineer":
+                return permission.equals("AIRCRAFT_CRUD") || permission.equals("MAINTENANCE_CRUD");
+            
+            case "Squadron Commander":
+                return permission.equals("FLIGHT_CRUD") || permission.equals("MISSION_CRUD");
+                
+            default:
+                return false;
+        }
     }
 }

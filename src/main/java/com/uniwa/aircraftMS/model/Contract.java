@@ -10,11 +10,28 @@ public class Contract {
     private LocalDate deliveryDate;
     private String status;
     private long settlementAmount;
+    private java.time.LocalDate cancellationDate;
+    private String cancellationDoc;
 
     public Contract() {}
 
-    // Getters και Setters
-    public int getContractId() { return contractId; }
+    public java.time.LocalDate getCancellationDate() {
+		return cancellationDate;
+	}
+
+	public void setCancellationDate(java.time.LocalDate cancellationDate) {
+		this.cancellationDate = cancellationDate;
+	}
+
+	public String getCancellationDoc() {
+		return cancellationDoc;
+	}
+
+	public void setCancellationDoc(String cancellationDoc) {
+		this.cancellationDoc = cancellationDoc;
+	}
+
+	public int getContractId() { return contractId; }
     public void setContractId(int contractId) { this.contractId = contractId; }
 
     public int getModelId() { return modelId; }

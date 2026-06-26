@@ -1,6 +1,7 @@
 package com.uniwa.aircraftMS.dao;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -12,25 +13,27 @@ import com.uniwa.aircraftMS.model.Budget;
 
 public class BudgetDAO extends BaseDAO<Budget> {
 	
-	@Override
+    @Override
     public boolean insert(Budget b) {
-        String sql = "INSERT INTO budget (Total_Amount, Remaining_Balance, Approval_Year) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO budget (Total_Amount, Remaining_Balance, Approval_Year, Approval_Date) VALUES (?, ?, ?, ?)";
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setLong(1, b.getTotalAmount());
             stmt.setLong(2, b.getRemainingBalance());
             stmt.setInt(3, b.getApprovalYear());
+            stmt.setDate(4, b.getApprovalDate() != null ? Date.valueOf(b.getApprovalDate()) : null);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) { e.printStackTrace(); return false; }
     }
 
     @Override
     public boolean update(Budget b) {
-        String sql = "UPDATE budget SET Total_Amount=?, Remaining_Balance=?, Approval_Year=? WHERE Budget_ID=?";
+        String sql = "UPDATE budget SET Total_Amount=?, Remaining_Balance=?, Approval_Year=?, Approval_Date=? WHERE Budget_ID=?";
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setLong(1, b.getTotalAmount());
             stmt.setLong(2, b.getRemainingBalance());
             stmt.setInt(3, b.getApprovalYear());
-            stmt.setInt(4, b.getBudgetId());
+            stmt.setDate(4, b.getApprovalDate() != null ? Date.valueOf(b.getApprovalDate()) : null);
+            stmt.setInt(5, b.getBudgetId());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) { e.printStackTrace(); return false; }
     }
@@ -61,6 +64,7 @@ public class BudgetDAO extends BaseDAO<Budget> {
         b.setTotalAmount(rs.getLong("Total_Amount"));
         b.setRemainingBalance(rs.getLong("Remaining_Balance"));
         b.setApprovalYear(rs.getInt("Approval_Year"));
+        b.setApprovalDate(rs.getDate("Approval_Date") != null ? rs.getDate("Approval_Date").toLocalDate() : null);
         return b;
     }
 

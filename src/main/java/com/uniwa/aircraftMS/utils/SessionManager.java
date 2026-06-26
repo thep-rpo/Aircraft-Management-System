@@ -1,46 +1,42 @@
 package com.uniwa.aircraftMS.utils;
 
 public class SessionManager {
-	private static SessionManager instance;
-	private Integer userId;
-	private String username;
-	private String role;
-	
-	private SessionManager() {}
-	
-	public static synchronized SessionManager getInstance() {
-		if (instance == null) {
-			instance = new SessionManager();
-		}
-		return instance;
-	}
-	
-	public void startSession(Integer userId, String username, String role) {
-		this.userId = userId;
-		this.username = username;
-		this.role = role;
-	}
-	
-	public void cleanSession() {
-		this.userId = null;
-		this.username = null;
-		this.role = null;
-	}
-	
-	public Integer getUserId() { 
-		return userId;
-	}
+    private static SessionManager instance;
     
-	public String getUsername() {
-		return username;
-	}
-	
-    public String getRole() {
-    	return role;
+    private int userId;
+    private String username;
+    private String role;
+    private boolean isRoleAdmin;
+
+    private SessionManager() {}
+
+    public static SessionManager getInstance() {
+        if (instance == null) {
+            instance = new SessionManager();
+        }
+        return instance;
     }
-    
+
+    public void startSession(int userId, String username, String role, boolean isRoleAdmin) {
+        this.userId = userId;
+        this.username = username;
+        this.role = role;
+        this.isRoleAdmin = isRoleAdmin;
+    }
+
+    public void cleanSession() {
+        this.userId = 0;
+        this.username = null;
+        this.role = null;
+        this.isRoleAdmin = false;
+    }
+
     public boolean isLoggedIn() {
-    	return userId != null;
+        return username != null;
     }
-    
+
+    public int getUserId() { return userId; }
+    public String getUsername() { return username; }
+    public String getRole() { return role; }
+    public boolean isRoleAdmin() { return isRoleAdmin; } // ΝΕΟΣ GETTER
 }
