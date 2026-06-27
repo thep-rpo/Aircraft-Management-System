@@ -6,6 +6,8 @@
   
   <dependencies>
   
+  		<!-- FIFA WORLD CUP 2026 -->
+  		
   		<!-- JavaFX -->
         <dependency>
             <groupId>org.openjfx</groupId>

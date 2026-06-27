@@ -1,3 +1,5 @@
+// FIFA WORLD CUP 2026
+
 package com.uniwa.aircraftMS.dto;
 
 public class UserDTO {
