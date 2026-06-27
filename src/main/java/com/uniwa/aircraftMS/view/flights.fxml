@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.uniwa.aircraftMS.controller.FlightsController"
+      alignment="CENTER"
+      spacing="15">
+
+    <padding>
+        <Insets top="30" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <Label text="Διαχείριση Αποστολών"
+           style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+
+    <Button fx:id="btnScheduleMission"
+            text="Προγραμματισμός Αποστολής"
+            onAction="#scheduleMission"
+            prefWidth="300"/>
+
+    <Button fx:id="btnAssignAircraft"
+            text="Δέσμευση Αεροσκαφών"
+            onAction="#assignAircraft"
+            prefWidth="300"/>
+
+    <Button fx:id="btnRecordHours"
+            text="Καταγραφή Ωρών Πτήσης"
+            onAction="#recordFlightHours"
+            prefWidth="300"/>
+
+    <Button fx:id="btnModifyMission"
+            text="Τροποποίηση / Ακύρωση Πτήσης"
+            onAction="#modifyMission"
+            prefWidth="300"/>
+
+    <Button fx:id="btnViewMissions"
+            text="Προβολή Πτήσεων / Ιστορικού"
+            onAction="#viewMissions"
+            prefWidth="300"/>
+
+</VBox>

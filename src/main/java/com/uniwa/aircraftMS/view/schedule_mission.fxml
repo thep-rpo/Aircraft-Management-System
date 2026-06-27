@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox spacing="10" alignment="CENTER_LEFT" prefWidth="400" prefHeight="400" 
+      xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" 
+      fx:controller="com.uniwa.aircraftMS.controller.ScheduleMissionController">
+      
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+
+    <Label text="Προγραμματισμός Πτήσεων / Αποστολών" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+    <Label text="Mission Type:"/>
+    <ComboBox fx:id="typeComboBox" promptText="Select Type" prefWidth="Infinity"/>
+
+    <Label text="Date:"/>
+    <DatePicker fx:id="datePicker" prefWidth="Infinity"/>
+
+    <Label text="Duration (Hours):"/>
+    <Spinner fx:id="durationSpinner" prefWidth="Infinity"/>
+
+    <Label text="Aircraft Model:"/>
+    <ComboBox fx:id="modelComboBox" promptText="Select Aircraft Model" prefWidth="Infinity"/>
+    
+    <Label fx:id="availabilityLabel" text="Available: Select a model first" style="-fx-text-fill: gray; -fx-font-style: italic;"/>
+
+    <Label text="Quantity:"/>
+    <Spinner fx:id="quantitySpinner" prefWidth="Infinity"/>
+
+    <HBox alignment="CENTER_RIGHT" spacing="10">
+        <padding>
+            <Insets top="15"/>
+        </padding>
+        <Button text="Schedule Mission" onAction="#handleSubmit" defaultButton="true"/>
+    </HBox>
+
+</VBox>
