@@ -38,5 +38,5 @@ public class SessionManager {
     public int getUserId() { return userId; }
     public String getUsername() { return username; }
     public String getRole() { return role; }
-    public boolean isRoleAdmin() { return isRoleAdmin; } // ΝΕΟΣ GETTER
+    public boolean isRoleAdmin() { return isRoleAdmin; }
 }
