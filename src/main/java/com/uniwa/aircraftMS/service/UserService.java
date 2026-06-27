@@ -25,6 +25,22 @@ public class UserService {
     public void addUser(User u) throws SQLException {
         userDAO.insert(u);
     }
+    
+    public List<User> getUsersByRoleName(String roleName) throws SQLException {
+        return userDAO.findByRoleName(roleName);
+    }
+
+    public void addScopedUser(User u, String roleName) throws SQLException {
+        userDAO.insertScopedUser(u, roleName);
+    }
+    
+    public void updateUser(User u) throws SQLException {
+        userDAO.update(u);
+    }
+
+    public void deleteUser(int userId) throws SQLException {
+        userDAO.delete(userId);
+    }
 
     public boolean authenticate(String username, String password) throws SQLException, SecurityException {
         User u = userDAO.fetchUserForAuth(username);

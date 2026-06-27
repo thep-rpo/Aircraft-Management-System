@@ -55,6 +55,74 @@ public class UserDAO {
         }
         return list;
     }
+    
+    public List<User> findByRoleName(String roleName) throws SQLException {
+        List<User> list = new ArrayList<>();
+        String sql = "SELECT u.User_ID, u.Username, a.Role_Name FROM users u " +
+                     "LEFT JOIN actors a ON u.Role_ID = a.Role_ID WHERE a.Role_Name = ?";
+        try (Connection conn = DbConnection.getConnection(); 
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, roleName);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    User u = new User();
+                    u.setUserId(rs.getInt("User_ID"));
+                    u.setUsername(rs.getString("Username"));
+                    u.setRoleName(rs.getString("Role_Name"));
+                    list.add(u);
+                }
+            }
+        }
+        return list;
+    }
+    
+    public boolean update(User user) throws SQLException {
+        String sql;
+        if (user.getPasswordHash() != null && !user.getPasswordHash().isEmpty()) {
+            sql = "UPDATE users SET Username = ?, Password_Hash = ?, Role_ID = (SELECT Role_ID FROM actors WHERE Role_Name = ?), Is_Role_Admin = ? WHERE User_ID = ?";
+        } else {
+            sql = "UPDATE users SET Username = ?, Role_ID = (SELECT Role_ID FROM actors WHERE Role_Name = ?), Is_Role_Admin = ? WHERE User_ID = ?";
+        }
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            int paramIndex = 1;
+            stmt.setString(paramIndex++, user.getUsername());
+            
+            if (user.getPasswordHash() != null && !user.getPasswordHash().isEmpty()) {
+                stmt.setString(paramIndex++, user.getPasswordHash());
+            }
+            
+            stmt.setString(paramIndex++, user.getRoleName());
+            stmt.setBoolean(paramIndex++, user.isRoleAdmin());
+            stmt.setInt(paramIndex++, user.getUserId());
+            
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean delete(int userId) throws SQLException {
+        String sql = "DELETE FROM users WHERE User_ID = ?";
+        try (Connection conn = DbConnection.getConnection(); 
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            return stmt.executeUpdate() > 0;
+        }
+    }
+
+    public boolean insertScopedUser(User user, String roleName) throws SQLException {
+        String sql = "INSERT INTO users (Username, Password_Hash, Role_ID, Is_Role_Admin) " +
+                     "VALUES (?, ?, (SELECT Role_ID FROM actors WHERE Role_Name = ?), ?)";
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, user.getUsername());
+            stmt.setString(2, user.getPasswordHash());
+            stmt.setString(3, roleName);
+            stmt.setBoolean(4, user.isRoleAdmin());
+            return stmt.executeUpdate() > 0;
+        }
+    }
 
     public boolean insert(User user) throws SQLException {
         String sql = "INSERT INTO users (Username, Password_Hash, Role_ID, Is_Role_Admin) VALUES (?, ?, ?, ?)";
