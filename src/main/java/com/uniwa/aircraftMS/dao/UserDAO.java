@@ -1,5 +1,3 @@
-// FIFA WORLD CUP 2026
-
 package com.uniwa.aircraftMS.dao;
 
 import java.sql.Connection;
@@ -8,6 +6,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.uniwa.aircraftMS.utils.DbConnection;
 import com.uniwa.aircraftMS.model.User;
 
@@ -36,7 +38,36 @@ public class UserDAO {
         }
         return null;
     }
+    
+    public List<User> findAll() throws SQLException {
+        List<User> list = new ArrayList<>();
+        String sql = "SELECT u.User_ID, u.Username, a.Role_Name FROM users u LEFT JOIN actors a ON u.Role_ID = a.Role_ID";
+        try (Connection conn = DbConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                User u = new User();
+                u.setUserId(rs.getInt("User_ID"));
+                u.setUsername(rs.getString("Username"));
+                u.setRoleName(rs.getString("Role_Name"));
+                list.add(u);
+            }
+        }
+        return list;
+    }
 
+    public boolean insert(User user) throws SQLException {
+        String sql = "INSERT INTO users (Username, Password_Hash, Role_ID, Is_Role_Admin) VALUES (?, ?, ?, ?)";
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, user.getUsername());
+            stmt.setString(2, user.getPasswordHash());
+            stmt.setInt(3, user.getRoleId());
+            stmt.setBoolean(4, user.isRoleAdmin());
+            return stmt.executeUpdate() > 0;
+        }
+    }
+    
     public void resetFailedLogin(int userId) throws SQLException {
         String sql = "UPDATE users SET Failed_Login_Attempts = 0, Locked_Until = NULL WHERE User_ID = ?";
         try (Connection conn = DbConnection.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {

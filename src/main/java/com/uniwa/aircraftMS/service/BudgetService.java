@@ -1,5 +1,3 @@
-// FIFA WORLD CUP 2026
-
 package com.uniwa.aircraftMS.service;
 
 import com.uniwa.aircraftMS.dao.BudgetDAO;

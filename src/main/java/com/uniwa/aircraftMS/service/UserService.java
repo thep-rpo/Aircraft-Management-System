@@ -1,10 +1,9 @@
-// FIFA WORLD CUP 2026
-
 package com.uniwa.aircraftMS.service;
 
 import java.sql.SQLException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.uniwa.aircraftMS.dao.UserDAO;
 import com.uniwa.aircraftMS.model.User;
@@ -17,6 +16,14 @@ public class UserService {
 
     public UserService(UserDAO userDAO) {
         this.userDAO = userDAO;
+    }
+    
+    public List<User> getAllUsers() throws SQLException {
+        return userDAO.findAll();
+    }
+
+    public void addUser(User u) throws SQLException {
+        userDAO.insert(u);
     }
 
     public boolean authenticate(String username, String password) throws SQLException, SecurityException {

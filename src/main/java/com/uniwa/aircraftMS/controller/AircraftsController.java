@@ -1,5 +1,3 @@
-// FIFA WORLD CUP 2026
-
 package com.uniwa.aircraftMS.controller;
 
 import javafx.collections.FXCollections;
