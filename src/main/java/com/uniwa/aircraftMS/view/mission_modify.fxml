@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.uniwa.aircraftMS.controller.MissionModifyController"
+      alignment="TOP_CENTER" spacing="15">
+
+    <padding>
+        <Insets top="30" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <Label text="Τροποποίηση / Ακύρωση Αποστολής" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10" vgap="15" alignment="CENTER">
+        <columnConstraints>
+            <ColumnConstraints halignment="RIGHT" minWidth="120"/>
+            <ColumnConstraints hgrow="ALWAYS" minWidth="250"/>
+        </columnConstraints>
+
+        <Label text="Επιλογή Αποστολής:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="missionComboBox" onAction="#onMissionSelected" prefWidth="280" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Τύπος Αποστολής:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="typeComboBox" prefWidth="280" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Ημερομηνία:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <DatePicker fx:id="datePicker" prefWidth="280" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Νέα Διάρκεια (ώρες):" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <HBox spacing="10" alignment="CENTER_LEFT" GridPane.rowIndex="3" GridPane.columnIndex="1">
+            <Spinner fx:id="durationSpinner" prefWidth="120"/>
+            <Label fx:id="currentDurationLabel" text="" style="-fx-text-fill: gray; -fx-font-style: italic;"/>
+        </HBox>
+    </GridPane>
+
+    <HBox spacing="20" alignment="CENTER">
+        <Button text="Ενημέρωση Αποστολής" onAction="#updateMission" style="-fx-background-color: #4CAF50; -fx-text-fill: white;"/>
+        <Button text="Ακύρωση Αποστολής" onAction="#cancelMission" style="-fx-background-color: #f44336; -fx-text-fill: white;"/>
+    </HBox>
+
+    <Label fx:id="statusLabel" text=""/>
+
+</VBox>

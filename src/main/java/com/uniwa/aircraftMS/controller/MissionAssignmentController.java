@@ -14,6 +14,8 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Label;
+import javafx.scene.control.Button;
+import javafx.scene.control.ToggleButton;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
@@ -23,9 +25,16 @@ import java.util.List;
 public class MissionAssignmentController {
 
     // --- FXML UI Elements ---
+    @FXML private ToggleButton modeToggleButton;
+    @FXML private Label titleLabel;
+    @FXML private Label listLabel;
+    @FXML private Button actionButton;
     @FXML private ComboBox<Mission> missionComboBox; 
     @FXML private ListView<Aircraft> aircraftListView;
     @FXML private Label requirementLabel;
+    
+    // --- State Flag ---
+    private boolean isDisengageMode = false;
     
     // --- Services & DAOs ---
     private final MissionService missionService = new MissionService();
@@ -33,11 +42,8 @@ public class MissionAssignmentController {
     
     @FXML
     public void initialize() {
-        // 1. Φόρτωση ΜΟΝΟ των αποστολών που χρειάζονται ακόμα αεροσκάφη
-        List<Mission> availableMissions = missionService.getMissionsRequiringAircraft();
-        if (availableMissions != null) {
-            missionComboBox.setItems(FXCollections.observableArrayList(availableMissions));
-        }
+        // 1. Φόρτωση Αποστολών με βάση το τρέχον mode (Default = Δέσμευση)
+        loadMissions();
 
         // --- ΜΟΡΦΟΠΟΙΗΣΗ COMBOBOX ---
         missionComboBox.setConverter(new StringConverter<Mission>() {
@@ -55,25 +61,38 @@ public class MissionAssignmentController {
         // 2. Επιτρέπουμε πολλαπλή επιλογή Αεροσκαφών (CTRL+Click)
         aircraftListView.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
 
-        // 3. Listener για το ComboBox (Φιλτράρισμα & Υπολογισμός Υπολοίπου)
+        // 3. Listener για το ComboBox (Διαχείριση Δέσμευσης / Αποδέσμευσης)
         missionComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
-                // --- ΑΛΛΑΓΗ ΕΔΩ: Υπολογισμός Εναπομεινάντων Αεροσκαφών ---
                 int totalRequired = newVal.getQuantity();
                 int alreadyAssigned = missionService.getAssignedAircraftCount(newVal.getId());
-                int remainingNeeded = totalRequired - alreadyAssigned;
 
-                // 1. Update the UI Label
-                requirementLabel.setText("Απαιτούμενα Αεροσκάφη (Υπόλοιπο): " + remainingNeeded);
+                if (isDisengageMode) {
+                    // --- ΑΠΟΔΕΣΜΕΥΣΗ MODE ---
+                    requirementLabel.setText("Δεσμευμένα Αεροσκάφη: " + alreadyAssigned + " / " + totalRequired);
+                    
+                    // Fetch serials and wrap them in Aircraft objects for the ListView
+                    List<String> assignedSerials = missionService.getAssignedAircraftForMission(newVal.getId());
+                    List<Aircraft> assignedAircrafts = new ArrayList<>();
+                    for (String serial : assignedSerials) {
+                        Aircraft a = new Aircraft();
+                        a.setSerialNumber(serial);
+                        a.setModelId(newVal.getModelId());
+                        assignedAircrafts.add(a);
+                    }
+                    aircraftListView.setItems(FXCollections.observableArrayList(assignedAircrafts));
 
-                // 2. Fetch the aircraft list
-                List<Aircraft> filteredAircrafts = aircraftDAO.getAvailableAircraftByModel(newVal.getModelId());
-
-                // 3. Update ListView safely
-                if (filteredAircrafts != null && !filteredAircrafts.isEmpty()) {
-                    aircraftListView.setItems(FXCollections.observableArrayList(filteredAircrafts));
                 } else {
-                    aircraftListView.getItems().clear();
+                    // --- ΔΕΣΜΕΥΣΗ MODE ---
+                    int remainingNeeded = totalRequired - alreadyAssigned;
+                    requirementLabel.setText("Απαιτούμενα Αεροσκάφη (Υπόλοιπο): " + remainingNeeded);
+
+                    List<Aircraft> filteredAircrafts = aircraftDAO.getAvailableAircraftByModel(newVal.getModelId());
+                    if (filteredAircrafts != null && !filteredAircrafts.isEmpty()) {
+                        aircraftListView.setItems(FXCollections.observableArrayList(filteredAircrafts));
+                    } else {
+                        aircraftListView.getItems().clear();
+                    }
                 }
             } else {
                 // Reset state if no mission is selected
@@ -97,7 +116,47 @@ public class MissionAssignmentController {
     }
 
     @FXML
-    private void handleAssignAircraft() {
+    public void handleModeToggle() {
+        isDisengageMode = modeToggleButton.isSelected();
+
+        if (isDisengageMode) {
+            // Setup Disengagement UI
+            modeToggleButton.setText("Επιστροφή σε Δέσμευση");
+            titleLabel.setText("Αποδέσμευση Αεροσκαφών (Ακύρωση)");
+            listLabel.setText("Ήδη Δεσμευμένα Αεροσκάφη:");
+            actionButton.setText("Αποδέσμευση (Remove)");
+            actionButton.setStyle("-fx-background-color: #D70000; -fx-text-fill: white;"); // Red
+        } else {
+            // Setup Assignment UI
+            modeToggleButton.setText("Αλλαγή σε Αποδέσμευση");
+            titleLabel.setText("Δέσμευση Αεροσκαφών για Αποστολή");
+            listLabel.setText("Διαθέσιμα Αεροσκάφη (Flight Ready):");
+            actionButton.setText("Δέσμευση (Save)");
+            actionButton.setStyle("-fx-background-color: #0078D7; -fx-text-fill: white;"); // Blue
+        }
+
+        loadMissions();
+        aircraftListView.getItems().clear();
+        requirementLabel.setText("Απαιτούμενα Αεροσκάφη: -");
+    }
+
+    private void loadMissions() {
+        List<Mission> missions;
+        if (isDisengageMode) {
+            missions = missionService.getMissionsForDisengagement();
+        } else {
+            missions = missionService.getMissionsRequiringAircraft();
+        }
+        
+        if (missions != null) {
+            missionComboBox.setItems(FXCollections.observableArrayList(missions));
+        } else {
+            missionComboBox.getItems().clear();
+        }
+    }
+
+    @FXML
+    private void handleAction() {
         try {
             // 1. Check if mission is selected
             Mission selectedMission = missionComboBox.getValue();
@@ -109,11 +168,6 @@ public class MissionAssignmentController {
             // 2. Get Selected Aircraft
             ObservableList<Aircraft> selectedAircrafts = aircraftListView.getSelectionModel().getSelectedItems();
             int selectedCount = selectedAircrafts.size();
-            
-            // --- ΑΛΛΑΓΗ ΕΔΩ: Υπολογισμός δυναμικού Validation ---
-            int totalRequired = selectedMission.getQuantity();
-            int alreadyAssigned = missionService.getAssignedAircraftCount(selectedMission.getId());
-            int maxAllowed = totalRequired - alreadyAssigned;
 
             // 3. Validation: Check for None (At least one)
             if (selectedCount == 0) {
@@ -121,32 +175,40 @@ public class MissionAssignmentController {
                 return;
             }
 
-            // 4. Validation: Check for More than remaining required
-            if (selectedCount > maxAllowed) {
-                showAlert(Alert.AlertType.ERROR, "Σφάλμα Πλήθους", 
-                    "Η αποστολή χρειάζεται ακόμα " + maxAllowed + " αεροσκάφη. Επιλέξατε " + selectedCount + ".");
-                return;
-            }
-
-            // 5. Prepare serial numbers
+            // 4. Prepare serial numbers
             List<String> serialNumbers = new ArrayList<>();
             for (Aircraft a : selectedAircrafts) {
                 serialNumbers.add(a.getSerialNumber());
             }
 
-            // 6. Call Service
-            missionService.reserveAircraftForMission(selectedMission.getId(), serialNumbers);
+            if (isDisengageMode) {
+                // --- ΕΚΤΕΛΕΣΗ ΑΠΟΔΕΣΜΕΥΣΗΣ ---
+                missionService.disengageAircraftFromMission(selectedMission.getId(), serialNumbers);
+                showAlert(Alert.AlertType.INFORMATION, "Επιτυχία", "Τα αεροσκάφη αποδεσμεύτηκαν επιτυχώς.");
+            } else {
+                // --- ΕΚΤΕΛΕΣΗ ΔΕΣΜΕΥΣΗΣ ---
+                int totalRequired = selectedMission.getQuantity();
+                int alreadyAssigned = missionService.getAssignedAircraftCount(selectedMission.getId());
+                int maxAllowed = totalRequired - alreadyAssigned;
 
-            showAlert(Alert.AlertType.INFORMATION, "Επιτυχία", "Τα αεροσκάφη δεσμεύτηκαν επιτυχώς.");
+                if (selectedCount > maxAllowed) {
+                    showAlert(Alert.AlertType.ERROR, "Σφάλμα Πλήθους", 
+                        "Η αποστολή χρειάζεται ακόμα " + maxAllowed + " αεροσκάφη. Επιλέξατε " + selectedCount + ".");
+                    return;
+                }
 
-            // 7. Close window
+                missionService.reserveAircraftForMission(selectedMission.getId(), serialNumbers);
+                showAlert(Alert.AlertType.INFORMATION, "Επιτυχία", "Τα αεροσκάφη δεσμεύτηκαν επιτυχώς.");
+            }
+
+            // 5. Close window
             Stage stage = (Stage) missionComboBox.getScene().getWindow();
             stage.close();
 
         } catch (IllegalArgumentException e) {
             showAlert(Alert.AlertType.ERROR, "Σφάλμα", e.getMessage());
         } catch (Exception e) {
-            showAlert(Alert.AlertType.ERROR, "Σφάλμα", "Database Connection Lost: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Σφάλμα", "Database Error: " + e.getMessage());
         }
     }
 

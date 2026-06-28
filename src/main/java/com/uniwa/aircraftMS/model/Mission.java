@@ -10,6 +10,8 @@ public class Mission {
     private int modelId;
     private int quantity;
     private String status;
+    private String modelName;
+    private int assignedCount;
 
     public Mission() {
     }
@@ -21,7 +23,10 @@ public class Mission {
     public int getModelId() { return modelId; }
     public int getQuantity() { return quantity; }
     public String getStatus() { return status; }
-
+    public String getModelName() { return modelName; }		//for seeing missions +history
+    public int getAssignedCount() { return assignedCount; }	//for seeing missions +history
+    
+    
     public void setId(int id) { this.id = id; }
     public void setType(String type) { this.type = type; }
     public void setMissionDate(LocalDate missionDate) { this.missionDate = missionDate; }
@@ -29,4 +34,6 @@ public class Mission {
     public void setModelId(int modelId) { this.modelId = modelId; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
     public void setStatus(String status) { this.status = status; }
+    public void setModelName(String modelName) { this.modelName = modelName; } 				//for seeing missions +history
+    public void setAssignedCount(int assignedCount) { this.assignedCount = assignedCount; }	//for seeing missions +history
 }

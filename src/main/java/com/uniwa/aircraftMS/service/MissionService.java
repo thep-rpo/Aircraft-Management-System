@@ -68,4 +68,92 @@ public class MissionService {
         }
         return missionDAO.getAssignedAircraftCount(missionId);
     }
+    
+    // --- ΠΡΟΣΘΗΚΕΣ ΓΙΑ ΑΠΟΔΕΣΜΕΥΣΗ ---
+    
+    public List<Mission> getMissionsForDisengagement() {
+        return missionDAO.getMissionsForDisengagement();
+    }
+
+    public List<String> getAssignedAircraftForMission(Integer missionId) {
+        if (missionId == null || missionId <= 0) return new java.util.ArrayList<>();
+        return missionDAO.getAssignedAircraft(missionId);
+    }
+
+    public void disengageAircraftFromMission(Integer missionId, List<String> selectedSerialNumbers) throws Exception {
+        if (missionId == null || missionId <= 0 || selectedSerialNumbers == null || selectedSerialNumbers.isEmpty()) {
+            throw new IllegalArgumentException("Invalid Data Format");
+        }
+
+        // We don't need to check dates here because the DAO getMissionsForDisengagement() 
+        // already ensures we only load valid future missions into the combobox.
+        
+        boolean success = missionDAO.disengageAircraftsFromMission(missionId, selectedSerialNumbers);
+        if (!success) {
+            throw new Exception("Database error during disengagement.");
+        }
+    }
+    
+    // --- ΠΡΟΣΘΗΚΕΣ ΓΙΑ ΤΡΟΠΟΠΟΙΗΣΗ / ΑΚΥΡΩΣΗ ---
+    
+    public void modifyMission(Mission mission) throws Exception {
+        if (mission == null || mission.getId() <= 0) {
+            throw new IllegalArgumentException("Invalid Mission ID");
+        }
+        if (mission.getType() == null || mission.getType().trim().isEmpty() ||
+            mission.getMissionDate() == null || mission.getDurationHours() <= 0) {
+            throw new IllegalArgumentException("Invalid Data Format. Ensure all fields are filled properly.");
+        }
+
+        boolean success = missionDAO.update(mission);
+        if (!success) {
+            throw new Exception("Database error occurred while updating the mission.");
+        }
+    }
+
+    public void cancelMission(Integer missionId) throws Exception {
+        if (missionId == null || missionId <= 0) {
+            throw new IllegalArgumentException("Invalid Mission ID");
+        }
+
+        boolean success = missionDAO.cancelMission(missionId);
+        if (!success) {
+            throw new Exception("Database error occurred while canceling the mission.");
+        }
+    }
+    
+    // --- ΠΡΟΣΘΗΚΗ: Λήψη ΟΛΩΝ των προγραμματισμένων αποστολών ---
+    public List<Mission> getAllScheduledMissions() {
+        return missionDAO.getScheduledMissions();
+    }
+    
+    // --- ΠΡΟΣΘΗΚΕΣ ΓΙΑ ΠΡΟΒΟΛΗ ΠΤΗΣΕΩΝ / ΙΣΤΟΡΙΚΟΥ ---
+
+    public List<String> getAvailableAircraftModels() {
+        return missionDAO.getAircraftModelNames();
+    }
+
+    public List<Mission> searchMissions(String category, LocalDate from, LocalDate to, 
+                                        Integer missionId, String missionType, String serialNumber, 
+                                        String modelName, Integer numAircraft) {
+        return missionDAO.searchMissions(category, from, to, missionId, missionType, serialNumber, modelName, numAircraft);
+    }
+
+    public void activateMission(Integer missionId) throws Exception {
+        if (missionId == null || missionId <= 0) throw new IllegalArgumentException("Invalid Mission ID");
+        boolean success = missionDAO.updateMissionStatus(missionId, "Active");
+        if (!success) throw new Exception("Database Error during Activation.");
+    }
+
+    public void concludeMission(Integer missionId) throws Exception {
+        if (missionId == null || missionId <= 0) throw new IllegalArgumentException("Invalid Mission ID");
+        
+        // 1. Change status to 'Concluded'
+        boolean success = missionDAO.updateMissionStatus(missionId, "Concluded");
+        if (!success) throw new Exception("Database Error during Conclusion.");
+        
+        // 2. Release aircraft back to Flight Ready status
+        missionDAO.releaseAircraftForConcludedMission(missionId);
+    }
+    
 }

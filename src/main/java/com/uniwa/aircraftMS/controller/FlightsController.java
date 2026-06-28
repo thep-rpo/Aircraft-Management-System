@@ -4,13 +4,19 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button; // FOR history button
 import javafx.scene.control.Alert;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import java.io.IOException;
 
 public class FlightsController {
-
+	
+	@FXML
+    private Button btnViewMissions;
+	 // Add this declaration at the top with your other variables
+    @FXML
+    private javafx.scene.layout.StackPane mainContainer;
     @FXML
     private void scheduleMission() {
         try {
@@ -58,10 +64,44 @@ public class FlightsController {
         }
     }
     
-    
+    // --- UPDATED METHOD ---
+    @FXML 
+    private void modifyMission() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uniwa/aircraftMS/view/mission_modify.fxml"));
+            Parent root = loader.load();
+            
+            Stage stage = new Stage();
+            stage.setTitle("Τροποποίηση / Ακύρωση Αποστολής");
+            stage.setScene(new Scene(root));
+            stage.initModality(Modality.APPLICATION_MODAL); 
+            stage.showAndWait();
+            
+        } catch (IOException e) {
+            e.printStackTrace();
+            showAlert("Σφάλμα Φόρτωσης", "Δεν ήταν δυνατή η φόρτωση της οθόνης: " + e.getMessage());
+        }
+    }
+
     @FXML private void recordFlightHours() { showMessage("Καταγραφή Ωρών Πτήσης"); }
-    @FXML private void modifyMission() { showMessage("Τροποποίηση / Ακύρωση Πτήσης"); }
-    @FXML private void viewMissions() { showMessage("Προβολή Πτήσεων / Ιστορικού"); }
+    
+    
+
+
+    @FXML 
+    private void viewMissions() { 
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/uniwa/aircraftMS/view/mission_acthist.fxml"));
+            Parent historyView = loader.load();
+            
+            // Look here! No Stage, no Scene, no Root swapping.
+            // We just place the new screen over the menu.
+            mainContainer.getChildren().add(historyView);
+            
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 
     private void showMessage(String title) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);

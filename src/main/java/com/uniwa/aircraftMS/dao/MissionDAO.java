@@ -76,9 +76,26 @@ public class MissionDAO extends BaseDAO<Mission> {
     }
 
     // Unused BaseDAO methods for this specific Use Case, left empty/returning default values
-    @Override 
-    public boolean update(Mission t) { 
-        return false; 
+    @Override
+    public boolean update(Mission mission) {
+        // Updating the main details of the mission.
+        String updateSql = "UPDATE missions SET Type = ?, Mission_Date = ?, Duration = ? WHERE Mission_ID = ?";
+        
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(updateSql)) {
+            
+            stmt.setString(1, mission.getType());
+            stmt.setDate(2, Date.valueOf(mission.getMissionDate()));
+            stmt.setDouble(3, mission.getDurationHours());
+            stmt.setInt(4, mission.getId());
+            
+            int rowsAffected = stmt.executeUpdate();
+            return rowsAffected > 0;
+            
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
     }
     
     @Override 
@@ -171,9 +188,18 @@ public class MissionDAO extends BaseDAO<Mission> {
     }
     
     // --- ΝΕΑ ΜΕΘΟΔΟΣ ΓΙΑ ΤΗ ΦΟΡΤΩΣΗ SCHEDULED ΑΠΟΣΤΟΛΩΝ ---
+    // --- ΕΝΗΜΕΡΩΜΕΝΗ ΜΕΘΟΔΟΣ: Φόρτωση ΜΟΝΟ μελλοντικών/σημερινών Scheduled αποστολών ---
     public List<Mission> getScheduledMissions() {
         List<Mission> list = new java.util.ArrayList<>();
-        String sql = "SELECT * FROM missions WHERE Status = 'Scheduled'";
+        
+        // We use a LEFT JOIN to safely grab Required_Quantity and Model_ID from the secondary table
+        String sql = """
+            SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Duration, m.Status, 
+                   mr.Required_Quantity, mr.Model_ID
+            FROM missions m
+            LEFT JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
+            WHERE m.Status = 'Scheduled' AND m.Mission_Date >= CURRENT_DATE
+            """;
         
         try (Connection conn = getConnection(); 
              Statement stmt = conn.createStatement(); 
@@ -181,11 +207,16 @@ public class MissionDAO extends BaseDAO<Mission> {
             
             while (rs.next()) {
                 Mission m = new Mission();
-                // Διορθώθηκε για να ταιριάζει με το Mission.java σου (setId)
                 m.setId(rs.getInt("Mission_ID")); 
                 m.setType(rs.getString("Type"));
                 m.setMissionDate(rs.getDate("Mission_Date").toLocalDate());
                 m.setStatus(rs.getString("Status"));
+                m.setDurationHours(rs.getInt("Duration")); 
+                
+                // These now work perfectly because of the JOIN
+                m.setQuantity(rs.getInt("Required_Quantity")); 
+                m.setModelId(rs.getInt("Model_ID"));
+                
                 list.add(m);
             }
         } catch (SQLException e) {
@@ -281,5 +312,279 @@ public class MissionDAO extends BaseDAO<Mission> {
         }
         return list;
     }
+    
+ // --- ΝΕΑ ΜΕΘΟΔΟΣ: Fetch missions strictly > TODAY that have assigned aircraft ---
+    public List<Mission> getMissionsForDisengagement() {
+        String sql = """
+            SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Status, mr.Required_Quantity, mr.Model_ID
+            FROM missions m
+            JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
+            WHERE m.Mission_Date > CURRENT_DATE
+            AND (
+                SELECT COUNT(*) 
+                FROM mission_assignments ma 
+                WHERE ma.Mission_ID = m.Mission_ID
+            ) > 0
+            """;
+
+        List<Mission> list = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            
+            while (rs.next()) {
+                Mission m = new Mission();
+                m.setId(rs.getInt("Mission_ID"));
+                m.setType(rs.getString("Type"));
+                m.setMissionDate(rs.getDate("Mission_Date").toLocalDate());
+                m.setStatus(rs.getString("Status"));
+                m.setQuantity(rs.getInt("Required_Quantity"));
+                m.setModelId(rs.getInt("Model_ID"));
+                list.add(m);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    // --- ΝΕΑ ΜΕΘΟΔΟΣ: Get assigned aircraft serials for a specific mission ---
+    public List<String> getAssignedAircraft(int missionId) {
+        String sql = "SELECT Serial_Number FROM mission_assignments WHERE Mission_ID = ?";
+        List<String> list = new java.util.ArrayList<>();
+        
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, missionId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    list.add(rs.getString("Serial_Number"));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    // --- ΝΕΑ ΜΕΘΟΔΟΣ: Αποδέσμευση Αεροσκαφών (Transaction) ---
+    public boolean disengageAircraftsFromMission(int missionId, List<String> serialNumbers) {
+        String deleteAssignmentSql = "DELETE FROM mission_assignments WHERE Mission_ID = ? AND Serial_Number = ?";
+        String updateAircraftSql = "UPDATE aircraft SET Status = 'Flight Ready' WHERE Serial_Number = ?";
+
+        Connection conn = null;
+        try {
+            conn = getConnection();
+            conn.setAutoCommit(false); 
+
+            try (PreparedStatement deleteStmt = conn.prepareStatement(deleteAssignmentSql);
+                 PreparedStatement updateStmt = conn.prepareStatement(updateAircraftSql)) {
+
+                for (String serialNumber : serialNumbers) {
+                    deleteStmt.setInt(1, missionId);
+                    deleteStmt.setString(2, serialNumber);
+                    deleteStmt.addBatch();
+
+                    updateStmt.setString(1, serialNumber);
+                    updateStmt.addBatch();
+                }
+
+                deleteStmt.executeBatch();
+                updateStmt.executeBatch();
+            }
+
+            conn.commit();
+            return true;
+
+        } catch (SQLException e) {
+            if (conn != null) {
+                try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+            }
+            e.printStackTrace();
+            return false;
+        } finally {
+            if (conn != null) {
+                try { 
+                    conn.setAutoCommit(true); 
+                    conn.close(); 
+                } catch (SQLException ex) { ex.printStackTrace(); }
+            }
+        }
+    }
+    
+ // --- ΠΡΟΣΘΗΚΗ: Cancel Mission and release assigned aircraft ---
+    public boolean cancelMission(int missionId) {
+        String selectAssignedSql = "SELECT Serial_Number FROM mission_assignments WHERE Mission_ID = ?";
+        String updateAircraftSql = "UPDATE aircraft SET Status = 'Flight Ready' WHERE Serial_Number = ?";
+        String deleteAssignmentsSql = "DELETE FROM mission_assignments WHERE Mission_ID = ?";
+        String cancelMissionSql = "UPDATE missions SET Status = 'Canceled' WHERE Mission_ID = ?";
+
+        Connection conn = null;
+        try {
+            conn = getConnection();
+            conn.setAutoCommit(false); // Start transaction
+
+            // 1. Get all assigned aircraft for this mission
+            List<String> assignedSerials = new java.util.ArrayList<>();
+            try (PreparedStatement selectStmt = conn.prepareStatement(selectAssignedSql)) {
+                selectStmt.setInt(1, missionId);
+                try (ResultSet rs = selectStmt.executeQuery()) {
+                    while (rs.next()) {
+                        assignedSerials.add(rs.getString("Serial_Number"));
+                    }
+                }
+            }
+
+            // 2. Free up the aircraft
+            if (!assignedSerials.isEmpty()) {
+                try (PreparedStatement updateStmt = conn.prepareStatement(updateAircraftSql)) {
+                    for (String serial : assignedSerials) {
+                        updateStmt.setString(1, serial);
+                        updateStmt.addBatch();
+                    }
+                    updateStmt.executeBatch();
+                }
+            }
+
+            // 3. Remove records from mission_assignments
+            try (PreparedStatement delAssignStmt = conn.prepareStatement(deleteAssignmentsSql)) {
+                delAssignStmt.setInt(1, missionId);
+                delAssignStmt.executeUpdate();
+            }
+
+            // 4. Update the mission status to 'Canceled'
+            try (PreparedStatement cancelStmt = conn.prepareStatement(cancelMissionSql)) {
+                cancelStmt.setInt(1, missionId);
+                cancelStmt.executeUpdate();
+            }
+
+            conn.commit();
+            return true;
+
+        } catch (SQLException e) {
+            if (conn != null) {
+                try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+            }
+            e.printStackTrace();
+            return false;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException ex) { ex.printStackTrace(); }
+            }
+        }
+    }
+    
+ // --- ΠΡΟΣΘΗΚΕΣ ΓΙΑ ΠΡΟΒΟΛΗ & ΙΣΤΟΡΙΚΟ ---
+
+    public List<String> getAircraftModelNames() {
+        List<String> models = new java.util.ArrayList<>();
+        String sql = "SELECT Name FROM aircraft_models ORDER BY Name ASC";
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                models.add(rs.getString("Name"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return models;
+    }
+
+    public boolean updateMissionStatus(int missionId, String newStatus) {
+        String sql = "UPDATE missions SET Status = ? WHERE Mission_ID = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newStatus);
+            stmt.setInt(2, missionId);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // Releases aircraft back to 'Flight Ready' but KEEPS the assignment records for history
+    public boolean releaseAircraftForConcludedMission(int missionId) {
+        String sql = "UPDATE aircraft SET Status = 'Flight Ready' WHERE Serial_Number IN (SELECT Serial_Number FROM mission_assignments WHERE Mission_ID = ?)";
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, missionId);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // Dynamic Search with Full Filtering
+    public List<Mission> searchMissions(String category, java.time.LocalDate fromDate, java.time.LocalDate toDate, 
+                                        Integer missionId, String missionType, String serialNumber, 
+                                        String modelName, Integer numAircraft) {
+        List<Mission> list = new java.util.ArrayList<>();
+        StringBuilder sql = new StringBuilder();
+        
+        sql.append("SELECT DISTINCT m.Mission_ID, m.Type, m.Mission_Date, m.Duration, m.Status, ")
+           .append("mr.Required_Quantity, mr.Model_ID, am.Name AS ModelName, ")
+           .append("(SELECT COUNT(*) FROM mission_assignments ma2 WHERE ma2.Mission_ID = m.Mission_ID) AS AssignedCount ")
+           .append("FROM missions m ")
+           .append("LEFT JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID ")
+           .append("LEFT JOIN aircraft_models am ON mr.Model_ID = am.Model_ID ");
+
+        if (serialNumber != null && !serialNumber.trim().isEmpty()) {
+            sql.append("LEFT JOIN mission_assignments ma ON m.Mission_ID = ma.Mission_ID ");
+        }
+
+        sql.append("WHERE 1=1 ");
+
+        // CATEGORY LOGIC - History now includes Canceled!
+        if ("HISTORY".equals(category)) {
+            sql.append("AND m.Status IN ('Concluded', 'Canceled') ");
+        } else if ("ACTIVE".equals(category)) {
+            sql.append("AND m.Status = 'Active' ");
+        } else if ("TODAY".equals(category)) {
+            sql.append("AND m.Status = 'Scheduled' AND m.Mission_Date = CURRENT_DATE ")
+               .append("HAVING AssignedCount = mr.Required_Quantity "); 
+        } else if ("SCHEDULED".equals(category)) {
+            sql.append("AND m.Status = 'Scheduled' ")
+               .append("HAVING AssignedCount = mr.Required_Quantity "); 
+        }
+
+        // FILTER LOGIC
+        if (fromDate != null) sql.append("AND m.Mission_Date >= '").append(java.sql.Date.valueOf(fromDate)).append("' ");
+        if (toDate != null) sql.append("AND m.Mission_Date <= '").append(java.sql.Date.valueOf(toDate)).append("' ");
+        if (missionId != null) sql.append("AND m.Mission_ID = ").append(missionId).append(" ");
+        if (missionType != null && !missionType.trim().isEmpty()) sql.append("AND m.Type LIKE '%").append(missionType).append("%' ");
+        if (modelName != null && !modelName.trim().isEmpty()) sql.append("AND am.Name = '").append(modelName).append("' ");
+        if (serialNumber != null && !serialNumber.trim().isEmpty()) sql.append("AND ma.Serial_Number = '").append(serialNumber).append("' ");
+        if (numAircraft != null) sql.append("HAVING AssignedCount = ").append(numAircraft).append(" ");
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString());
+             ResultSet rs = stmt.executeQuery()) {
+            
+            while (rs.next()) {
+                Mission m = new Mission();
+                m.setId(rs.getInt("Mission_ID"));
+                m.setType(rs.getString("Type"));
+                m.setMissionDate(rs.getDate("Mission_Date").toLocalDate());
+                m.setDurationHours(rs.getInt("Duration"));
+                m.setStatus(rs.getString("Status"));
+                m.setQuantity(rs.getInt("Required_Quantity"));
+                m.setModelId(rs.getInt("Model_ID"));
+                m.setModelName(rs.getString("ModelName"));
+                m.setAssignedCount(rs.getInt("AssignedCount"));
+                list.add(m);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+    
     
 }
