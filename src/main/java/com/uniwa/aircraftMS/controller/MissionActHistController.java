@@ -4,13 +4,11 @@ import com.uniwa.aircraftMS.model.Mission;
 import com.uniwa.aircraftMS.service.MissionService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
+
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
-import javafx.scene.Scene;
-import javafx.stage.Stage;
-import java.io.IOException;
+
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -20,32 +18,30 @@ public class MissionActHistController {
     @FXML private ToggleButton btnToggleHistory;
     @FXML private VBox paneProgram;
     @FXML private VBox paneHistory;
+    @FXML private javafx.scene.layout.BorderPane historyRoot;
 
     // Filters
     @FXML private DatePicker dpFrom;
     @FXML private DatePicker dpTo;
     @FXML private TextField txtMissionId;
-    @FXML private TextField txtMissionType;
     @FXML private TextField txtSerialNumber;
-    @FXML private TextField txtNumAircraft;
+    @FXML private ComboBox<String> cmbMissionType;
+    @FXML private Spinner<Integer> spnNumAircraft;
+    
     @FXML private ComboBox<String> cmbAircraftModel;
 
     // Tables
-    @FXML private TableView<Mission> tblToday;
     @FXML private TableView<Mission> tblScheduledAll;
     @FXML private TableView<Mission> tblActive;
     @FXML private TableView<Mission> tblHistory;
+
+    // Bottom Console
+    @FXML private ListView<String> listAssignedAircraft;
 
     // Buttons
     @FXML private Button btnActivate;
     @FXML private Button btnConclude;
 
-    // Add this declaration at the top
-    @FXML 
-    private javafx.scene.layout.BorderPane historyRoot;
-
-    @FXML private ListView<String> listAssignedAircraft;
-    
     private final MissionService missionService = new MissionService();
     private boolean isHistoryMode = false;
 
@@ -58,20 +54,15 @@ public class MissionActHistController {
         List<String> models = missionService.getAvailableAircraftModels();
         cmbAircraftModel.setItems(FXCollections.observableArrayList(models));
 
-        // Listeners for ALL FOUR tables to clear others and fetch details
-        
-        tblToday.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
-            if (newSel != null) {
-                tblScheduledAll.getSelectionModel().clearSelection();
-                tblActive.getSelectionModel().clearSelection();
-                tblHistory.getSelectionModel().clearSelection();
-                updateSelectionDetails(newSel);
-            } else if (getSelectedMission() == null) updateSelectionDetails(null);
-        });
+        // --- NEW: Setup Mission Type Filter ---
+        cmbMissionType.getItems().addAll("Patrol", "Intercept", "Training", "Escort");
 
+        // --- NEW: Setup Number of Aircraft Filter (0 = No Filter, Max 100) ---
+        SpinnerValueFactory<Integer> aircraftFactory = new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100, 0);
+        spnNumAircraft.setValueFactory(aircraftFactory);
+        // Listeners for the remaining THREE tables
         tblScheduledAll.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
             if (newSel != null) {
-                tblToday.getSelectionModel().clearSelection();
                 tblActive.getSelectionModel().clearSelection();
                 tblHistory.getSelectionModel().clearSelection();
                 updateSelectionDetails(newSel);
@@ -80,7 +71,6 @@ public class MissionActHistController {
 
         tblActive.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
             if (newSel != null) {
-                tblToday.getSelectionModel().clearSelection();
                 tblScheduledAll.getSelectionModel().clearSelection();
                 tblHistory.getSelectionModel().clearSelection();
                 updateSelectionDetails(newSel);
@@ -89,7 +79,6 @@ public class MissionActHistController {
 
         tblHistory.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
             if (newSel != null) {
-                tblToday.getSelectionModel().clearSelection();
                 tblScheduledAll.getSelectionModel().clearSelection();
                 tblActive.getSelectionModel().clearSelection();
                 updateSelectionDetails(newSel);
@@ -98,42 +87,43 @@ public class MissionActHistController {
 
         performSearch();
     }
-    // Helper method to get the selected mission from whichever table was clicked
-    // Helper method to get the selected mission from whichever of the THREE tables was clicked
- // Gets selected mission across ALL FOUR tables (including history)
+
+    // Gets selected mission across ALL THREE tables
     private Mission getSelectedMission() {
-        if (tblToday.getSelectionModel().getSelectedItem() != null) return tblToday.getSelectionModel().getSelectedItem();
         if (tblScheduledAll.getSelectionModel().getSelectedItem() != null) return tblScheduledAll.getSelectionModel().getSelectedItem();
         if (tblActive.getSelectionModel().getSelectedItem() != null) return tblActive.getSelectionModel().getSelectedItem();
         if (tblHistory.getSelectionModel().getSelectedItem() != null) return tblHistory.getSelectionModel().getSelectedItem();
         return null;
     }
 
-    // Handles BOTH Button states AND fetching the serial numbers for the bottom pane
+    // Handles Button states AND fetches serial numbers, protecting past missions
     private void updateSelectionDetails(Mission selected) {
         if (selected == null) {
             btnActivate.setDisable(true);
             btnConclude.setDisable(true);
-            listAssignedAircraft.setItems(FXCollections.observableArrayList()); // Clear list
+            listAssignedAircraft.setItems(FXCollections.observableArrayList()); 
         } else {
-            // 1. Handle Buttons
-            if ("Active".equals(selected.getStatus())) {
+            boolean isPastMission = selected.getMissionDate().isBefore(LocalDate.now());
+
+            if (isPastMission && "Scheduled".equals(selected.getStatus())) {
                 btnActivate.setDisable(true);
-                btnConclude.setDisable(false);
+                btnConclude.setDisable(true);
+            } else if ("Active".equals(selected.getStatus())) {
+                btnActivate.setDisable(true);   
+                btnConclude.setDisable(false);  
             } else if ("Scheduled".equals(selected.getStatus())) {
-                btnActivate.setDisable(false);
-                btnConclude.setDisable(false);
+                btnActivate.setDisable(false);  
+                btnConclude.setDisable(false);  
             } else {
                 btnActivate.setDisable(true);
                 btnConclude.setDisable(true);
             }
 
-            // 2. Fetch and display aircraft serials in the bottom console
             List<String> serials = missionService.getAssignedAircraftForMission(selected.getId());
             listAssignedAircraft.setItems(FXCollections.observableArrayList(serials));
         }
     }
-    
+
     @FXML
     private void switchView() {
         if (btnToggleHistory.isSelected()) {
@@ -153,10 +143,14 @@ public class MissionActHistController {
         LocalDate from = dpFrom.getValue();
         LocalDate to = dpTo.getValue();
         Integer mId = parseInteger(txtMissionId.getText());
-        String mType = txtMissionType.getText();
+        
         String serial = txtSerialNumber.getText();
         String model = cmbAircraftModel.getValue();
-        Integer numAircraft = parseInteger(txtNumAircraft.getText());
+        // --- UPDATED VARIABLES ---
+        String mType = cmbMissionType.getValue();
+        
+        // If spinner is 0, we pass null so the DAO ignores this filter. Otherwise, we pass the exact number.
+        Integer numAircraft = spnNumAircraft.getValue() == 0 ? null : spnNumAircraft.getValue();
 
         boolean hasResults = false;
 
@@ -165,18 +159,15 @@ public class MissionActHistController {
             tblHistory.setItems(FXCollections.observableArrayList(history));
             if (!history.isEmpty()) hasResults = true;
         } else {
-            List<Mission> today = missionService.searchMissions("TODAY", from, to, mId, mType, serial, model, numAircraft);
             List<Mission> scheduled = missionService.searchMissions("SCHEDULED", from, to, mId, mType, serial, model, numAircraft);
             List<Mission> active = missionService.searchMissions("ACTIVE", from, to, mId, mType, serial, model, numAircraft);
             
-            tblToday.setItems(FXCollections.observableArrayList(today));
             tblScheduledAll.setItems(FXCollections.observableArrayList(scheduled));
             tblActive.setItems(FXCollections.observableArrayList(active));
 
-            if (!today.isEmpty() || !scheduled.isEmpty() || !active.isEmpty()) hasResults = true;
+            if (!scheduled.isEmpty() || !active.isEmpty()) hasResults = true;
         }
 
-        // SRS Validation: Show alert if literally 0 data comes back based on filters
         if (!hasResults) {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle("Αποτέλεσμα Αναζήτησης");
@@ -188,7 +179,7 @@ public class MissionActHistController {
 
     @FXML
     private void activateMission() {
-        Mission selected = getSelectedMission(); // Use the helper method
+        Mission selected = getSelectedMission(); 
         if (selected != null) {
             try {
                 missionService.activateMission(selected.getId());
@@ -202,7 +193,7 @@ public class MissionActHistController {
 
     @FXML
     private void concludeMission() {
-        Mission selected = getSelectedMission(); // Use the helper method
+        Mission selected = getSelectedMission(); 
         if (selected != null) {
             try {
                 missionService.concludeMission(selected.getId());
@@ -219,20 +210,17 @@ public class MissionActHistController {
         dpFrom.setValue(null);
         dpTo.setValue(null);
         txtMissionId.clear();
-        txtMissionType.clear();
         txtSerialNumber.clear();
-        txtNumAircraft.clear();
+        
+        cmbMissionType.setValue(null); 
+        spnNumAircraft.getValueFactory().setValue(0); // Reset to 0 (No filter)
         cmbAircraftModel.setValue(null);
         performSearch();
     }
 
-
     @FXML
     private void goBack() {
-        // Find the StackPane that is holding us
         javafx.scene.layout.StackPane parentContainer = (javafx.scene.layout.StackPane) historyRoot.getParent();
-        
-        // Remove this history screen, which instantly reveals the menu underneath!
         if (parentContainer != null) {
             parentContainer.getChildren().remove(historyRoot);
         }
@@ -246,7 +234,7 @@ public class MissionActHistController {
             return null;
         }
     }
-    
+
     private void showAlert(Alert.AlertType type, String title, String msg) {
         Alert alert = new Alert(type);
         alert.setTitle(title);

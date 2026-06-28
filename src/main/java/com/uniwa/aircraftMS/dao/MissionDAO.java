@@ -194,12 +194,13 @@ public class MissionDAO extends BaseDAO<Mission> {
         
         // We use a LEFT JOIN to safely grab Required_Quantity and Model_ID from the secondary table
         String sql = """
-            SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Duration, m.Status, 
-                   mr.Required_Quantity, mr.Model_ID
-            FROM missions m
-            LEFT JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
-            WHERE m.Status = 'Scheduled' AND m.Mission_Date >= CURRENT_DATE
-            """;
+                SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Duration, m.Status, 
+                       mr.Required_Quantity, mr.Model_ID
+                FROM missions m
+                LEFT JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
+                WHERE m.Status = 'Scheduled' 
+                ORDER BY m.Mission_Date DESC
+                """;
         
         try (Connection conn = getConnection(); 
              Statement stmt = conn.createStatement(); 
@@ -276,13 +277,17 @@ public class MissionDAO extends BaseDAO<Mission> {
         return 0;
     }
     
+    // --- ΕΝΗΜΕΡΩΜΕΝΗ ΜΕΘΟΔΟΣ: Fetch incomplete missions that are TODAY or in the FUTURE ---
     public List<Mission> getIncompleteMissions() {
         
+        // ADDED: AND m.Mission_Date >= CURRENT_DATE
+        // This prevents users from assigning aircraft to a mission that was supposed to happen yesterday.
         String sql = """
             SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Status, mr.Required_Quantity, mr.Model_ID
             FROM missions m
             JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
-            WHERE m.Status = 'Scheduled'
+            WHERE m.Status = 'Scheduled' 
+            AND m.Mission_Date >= CURRENT_DATE
             AND (
                 SELECT COUNT(ma.Serial_Number) 
                 FROM mission_assignments ma 
@@ -313,13 +318,13 @@ public class MissionDAO extends BaseDAO<Mission> {
         return list;
     }
     
- // --- ΝΕΑ ΜΕΘΟΔΟΣ: Fetch missions strictly > TODAY that have assigned aircraft ---
+    // --- ΕΝΗΜΕΡΩΜΕΝΗ ΜΕΘΟΔΟΣ: Fetch missions that have assigned aircraft AND are strictly 'Scheduled' ---
     public List<Mission> getMissionsForDisengagement() {
         String sql = """
             SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Status, mr.Required_Quantity, mr.Model_ID
             FROM missions m
             JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
-            WHERE m.Mission_Date > CURRENT_DATE
+            WHERE m.Status = 'Scheduled'
             AND (
                 SELECT COUNT(*) 
                 FROM mission_assignments ma 
@@ -508,13 +513,27 @@ public class MissionDAO extends BaseDAO<Mission> {
     }
 
     // Releases aircraft back to 'Flight Ready' but KEEPS the assignment records for history
+    // --- UC-ΔΜ-1C and UC-DM-1A-1: Release Aircraft & Update Flight Hours ---
     public boolean releaseAircraftForConcludedMission(int missionId) {
-        String sql = "UPDATE aircraft SET Status = 'Flight Ready' WHERE Serial_Number IN (SELECT Serial_Number FROM mission_assignments WHERE Mission_ID = ?)";
+        // We use an INNER JOIN to connect the aircraft, the assignment, and the mission.
+        // This allows us to set them to 'Flight Ready' AND add the mission's Duration to their Flight_Hours simultaneously.
+        // IFNULL is used just in case a mission was saved without a duration (null), treating it as 0.
+        String sql = """
+            UPDATE aircraft a
+            INNER JOIN mission_assignments ma ON a.Serial_Number = ma.Serial_Number
+            INNER JOIN missions m ON ma.Mission_ID = m.Mission_ID
+            SET a.Status = 'Flight Ready',
+                a.Flight_Hours = a.Flight_Hours + IFNULL(m.Duration, 0)
+            WHERE m.Mission_ID = ?
+            """;
+            
         try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
+             
             stmt.setInt(1, missionId);
             stmt.executeUpdate();
             return true;
+            
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
@@ -541,28 +560,41 @@ public class MissionDAO extends BaseDAO<Mission> {
 
         sql.append("WHERE 1=1 ");
 
-        // CATEGORY LOGIC - History now includes Canceled!
+     // 1. CATEGORY & FILTER LOGIC (ONLY WHERE CLAUSES)
         if ("HISTORY".equals(category)) {
             sql.append("AND m.Status IN ('Concluded', 'Canceled') ");
         } else if ("ACTIVE".equals(category)) {
             sql.append("AND m.Status = 'Active' ");
         } else if ("TODAY".equals(category)) {
-            sql.append("AND m.Status = 'Scheduled' AND m.Mission_Date = CURRENT_DATE ")
-               .append("HAVING AssignedCount = mr.Required_Quantity "); 
+            sql.append("AND m.Status = 'Scheduled' AND m.Mission_Date = CURRENT_DATE ");
         } else if ("SCHEDULED".equals(category)) {
-            sql.append("AND m.Status = 'Scheduled' ")
-               .append("HAVING AssignedCount = mr.Required_Quantity "); 
+            sql.append("AND m.Status = 'Scheduled' ");
         }
 
-        // FILTER LOGIC
         if (fromDate != null) sql.append("AND m.Mission_Date >= '").append(java.sql.Date.valueOf(fromDate)).append("' ");
         if (toDate != null) sql.append("AND m.Mission_Date <= '").append(java.sql.Date.valueOf(toDate)).append("' ");
         if (missionId != null) sql.append("AND m.Mission_ID = ").append(missionId).append(" ");
-        if (missionType != null && !missionType.trim().isEmpty()) sql.append("AND m.Type LIKE '%").append(missionType).append("%' ");
+        
+        // Changed LIKE to '=' since Mission Type is a ComboBox now
+        if (missionType != null && !missionType.trim().isEmpty()) sql.append("AND m.Type = '").append(missionType).append("' ");
+        
         if (modelName != null && !modelName.trim().isEmpty()) sql.append("AND am.Name = '").append(modelName).append("' ");
         if (serialNumber != null && !serialNumber.trim().isEmpty()) sql.append("AND ma.Serial_Number = '").append(serialNumber).append("' ");
-        if (numAircraft != null) sql.append("HAVING AssignedCount = ").append(numAircraft).append(" ");
 
+        // 2. HAVING LOGIC (COLLECTED AND APPENDED AT THE VERY END)
+        java.util.List<String> havingConditions = new java.util.ArrayList<>();
+
+        if ("TODAY".equals(category) || "SCHEDULED".equals(category)) {
+            havingConditions.add("AssignedCount = mr.Required_Quantity");
+        }
+        if (numAircraft != null) {
+            havingConditions.add("AssignedCount = " + numAircraft);
+        }
+        
+        if (!havingConditions.isEmpty()) {
+            sql.append("HAVING ").append(String.join(" AND ", havingConditions)).append(" ");
+        }
+        
         try (Connection conn = getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql.toString());
              ResultSet rs = stmt.executeQuery()) {

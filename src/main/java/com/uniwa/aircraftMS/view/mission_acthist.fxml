@@ -27,7 +27,7 @@
                     <TextField fx:id="txtMissionId" GridPane.columnIndex="5" GridPane.rowIndex="0"/>
                     
                     <Label text="Τύπος Αποστολής:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-                    <TextField fx:id="txtMissionType" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                    <ComboBox fx:id="cmbMissionType" promptText="Επιλογή..." GridPane.columnIndex="1" GridPane.rowIndex="1" prefWidth="150"/>
                     
                     <Label text="Σειριακός Αρ. Αεροσκάφους:" GridPane.columnIndex="2" GridPane.rowIndex="1"/>
                     <TextField fx:id="txtSerialNumber" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
@@ -36,7 +36,7 @@
                     <ComboBox fx:id="cmbAircraftModel" GridPane.columnIndex="5" GridPane.rowIndex="1" prefWidth="150"/>
                     
                     <Label text="Αριθμός Αεροσκαφών:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
-                    <TextField fx:id="txtNumAircraft" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    <Spinner fx:id="spnNumAircraft" editable="true" prefWidth="150" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
                     
                     <HBox spacing="10" GridPane.columnIndex="5" GridPane.rowIndex="2" alignment="CENTER_RIGHT">
                         <Button text="Καθαρισμός" onAction="#clearFilters"/>
@@ -54,30 +54,15 @@
                 <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
                 
                 <VBox fx:id="paneProgram" spacing="10" visible="true">
-                    <Label text="Σημερινές Προγραμματισμένες Αποστολές (Κατάλληλα Επανδρωμένες)" style="-fx-font-weight: bold;"/>
-                    <TableView fx:id="tblToday" VBox.vgrow="ALWAYS">
-                        <columns>
-                            <TableColumn text="ID" prefWidth="50"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
-                            <TableColumn text="Ημερομηνία" prefWidth="100"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
-                            <TableColumn text="Τύπος" prefWidth="150"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
-                            <TableColumn text="Μοντέλο" prefWidth="150"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
-                            <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
-                        </columns>
-                    </TableView>
-                    <HBox spacing="10" alignment="CENTER_RIGHT">
-                        <Button fx:id="btnActivate" text="ACTIVATE MISSION" onAction="#activateMission" style="-fx-base: #4CAF50;" disable="true"/>
-                        <Button fx:id="btnConclude" text="CONCLUDE MISSION" onAction="#concludeMission" style="-fx-base: #FF9800;" disable="true"/>
-                    </HBox>
-    
-                    <Separator/>
-    
-                    <Label text="Όλες οι Προγραμματισμένες (Κατάλληλα Επανδρωμένες)" style="-fx-font-weight: bold;"/>
+                    
+                    <Label text="Προγραμματισμένες Αποστολές (Κατάλληλα Επανδρωμένες)" style="-fx-font-weight: bold;"/>
                     <TableView fx:id="tblScheduledAll" VBox.vgrow="ALWAYS">
                          <columns>
                             <TableColumn text="ID" prefWidth="50"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
                             <TableColumn text="Ημερομηνία" prefWidth="100"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
                             <TableColumn text="Τύπος" prefWidth="150"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
                             <TableColumn text="Μοντέλο" prefWidth="150"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
+                            <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
                         </columns>
                     </TableView>
     
@@ -93,6 +78,13 @@
                             <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
                         </columns>
                     </TableView>
+                    
+                    <HBox spacing="10" alignment="CENTER_RIGHT" VBox.vgrow="NEVER">
+                        <padding><Insets top="5" bottom="5"/></padding>
+                        <Button fx:id="btnActivate" text="ACTIVATE MISSION" onAction="#activateMission" style="-fx-base: #4CAF50;" disable="true"/>
+                        <Button fx:id="btnConclude" text="CONCLUDE MISSION" onAction="#concludeMission" style="-fx-base: #FF9800;" disable="true"/>
+                    </HBox>
+                    
                 </VBox>
     
                 <VBox fx:id="paneHistory" spacing="10" visible="false">

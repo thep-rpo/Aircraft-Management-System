@@ -16,7 +16,8 @@
 
         <Button fx:id="btnScheduleMission" text="Προγραμματισμός Αποστολής" onAction="#scheduleMission" prefWidth="300"/>
         <Button fx:id="btnAssignAircraft" text="Δέσμευση Αεροσκαφών" onAction="#assignAircraft" prefWidth="300"/>
-        <Button fx:id="btnRecordHours" text="Καταγραφή Ωρών Πτήσης" onAction="#recordFlightHours" prefWidth="300"/>
+        
+        
         <Button fx:id="btnModifyMission" text="Τροποποίηση / Ακύρωση Πτήσης" onAction="#modifyMission" prefWidth="300"/>
         
         <Button fx:id="btnViewMissions" text="Προβολή Πτήσεων / Ιστορικού" onAction="#viewMissions" prefWidth="300"/>

@@ -95,14 +95,24 @@ public class MissionModifyController {
             return;
         }
 
+        // --- THE FIX: Block saving if the date is in the past ---
+        LocalDate newDate = datePicker.getValue();
+        if (newDate == null || newDate.isBefore(LocalDate.now())) {
+            showAlert(Alert.AlertType.ERROR, "Άκυρη Ημερομηνία", "Δεν μπορείτε να αποθηκεύσετε την αποστολή στο παρελθόν! Παρακαλώ επιλέξτε μια νέα (σημερινή ή μελλοντική) ημερομηνία για να την επαναπρογραμματίσετε.");
+            return;
+        }
+        // --------------------------------------------------------
+
         try {
             selected.setType(typeComboBox.getValue());
-            selected.setMissionDate(datePicker.getValue());
+            selected.setMissionDate(newDate); // Use the validated date
             selected.setDurationHours(durationSpinner.getValue());
 
             missionService.modifyMission(selected);
             statusLabel.setText("Mission modified successfully!");
             statusLabel.setStyle("-fx-text-fill: green;");
+            
+            showAlert(Alert.AlertType.INFORMATION, "Επιτυχία", "Η ενημέρωση της αποστολής ολοκληρώθηκε επιτυχώς!");
             
             int selectedIndex = missionComboBox.getSelectionModel().getSelectedIndex();
             loadScheduledMissions();
@@ -152,6 +162,12 @@ public class MissionModifyController {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        
+        // THE FIX: Forces the Alert to open IN FRONT of your main window
+        if (missionComboBox != null && missionComboBox.getScene() != null) {
+            alert.initOwner(missionComboBox.getScene().getWindow());
+        }
+        
         alert.showAndWait();
     }
 }

@@ -83,7 +83,7 @@ public class FlightsController {
         }
     }
 
-    @FXML private void recordFlightHours() { showMessage("Καταγραφή Ωρών Πτήσης"); }
+    //@FXML private void recordFlightHours() { showMessage("Καταγραφή Ωρών Πτήσης"); } //deprecated automatic hour insert
     
     
 
