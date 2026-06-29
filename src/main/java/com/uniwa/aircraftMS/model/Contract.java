@@ -1,5 +1,6 @@
 package com.uniwa.aircraftMS.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class Contract {
@@ -7,19 +8,18 @@ public class Contract {
     private int modelId;
     private int quantity;
     private long totalCost;
-    private LocalDate deliveryDate;
     private String status;
     private long settlementAmount;
-    private java.time.LocalDate cancellationDate;
+    private LocalDate cancellationDate;
     private String cancellationDoc;
 
     public Contract() {}
 
-    public java.time.LocalDate getCancellationDate() {
+    public LocalDate getCancellationDate() {
 		return cancellationDate;
 	}
 
-	public void setCancellationDate(java.time.LocalDate cancellationDate) {
+	public void setCancellationDate(LocalDate cancellationDate) {
 		this.cancellationDate = cancellationDate;
 	}
 
@@ -43,8 +43,9 @@ public class Contract {
     public long getTotalCost() { return totalCost; }
     public void setTotalCost(long totalCost) { this.totalCost = totalCost; }
 
-    public LocalDate getDeliveryDate() { return deliveryDate; }
-    public void setDeliveryDate(LocalDate deliveryDate) { this.deliveryDate = deliveryDate; }
+    // Overload ώστε να δουλεύει το newContract.setTotalCost(BigDecimal) από τον
+    // ContractsController χωρίς να σπάσει ο υπάρχων κώδικας που καλεί τη long εκδοχή.
+    public void setTotalCost(BigDecimal totalCost) { this.totalCost = totalCost.longValue(); }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
