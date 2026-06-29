@@ -4,6 +4,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import com.uniwa.aircraftMS.model.Contract;
+import com.uniwa.aircraftMS.dto.AircraftModelDTO;
+import com.uniwa.aircraftMS.dto.ContractTableDTO;
 
 public class ContractDAO extends BaseDAO<Contract> {
     @Override
@@ -31,4 +33,93 @@ public class ContractDAO extends BaseDAO<Contract> {
     @Override public boolean delete(Object id) { return false; }
     @Override public Contract findById(Object id) { return null; }
     @Override public List<Contract> findAll() { return new ArrayList<>(); }
+    
+    public boolean checkIfContractHasDeliveries(int contractId) throws SQLException {
+        String sql = "SELECT 1 FROM contract_deliveries WHERE Contract_ID = ? AND Quantity_Delivered > 0 LIMIT 1";
+        try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, contractId);
+            try (ResultSet rs = stmt.executeQuery()) { return rs.next(); }
+        }
+    }
+    
+    public List<ContractTableDTO> getAllContractsForTable() throws SQLException {
+        List<ContractTableDTO> list = new ArrayList<>();
+        String sql = "SELECT c.Contract_ID, m.Name AS Model_Name, c.Quantity, c.Total_Cost, c.Status " +
+                     "FROM contracts c JOIN aircraft_models m ON c.Model_ID = m.Model_ID";
+        try (Connection conn = getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                list.add(new ContractTableDTO(
+                    rs.getInt("Contract_ID"), rs.getString("Model_Name"),
+                    rs.getInt("Quantity"), rs.getLong("Total_Cost"), rs.getString("Status")
+                ));
+            }
+        }
+        return list;
+    }
+    
+    /**
+     * Επιστρέφει όλους τους κατασκευαστές.
+     */
+    public List<String> getAllManufacturers() throws SQLException {
+
+        List<String> manufacturers = new ArrayList<>();
+
+        String sql =
+                "SELECT DISTINCT Manufacturer " +
+                "FROM aircraft_models " +
+                "ORDER BY Manufacturer";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                manufacturers.add(rs.getString("Manufacturer"));
+            }
+        }
+
+        return manufacturers;
+    }
+    
+    /**
+     * Επιστρέφει όλα τα μοντέλα ενός συγκεκριμένου κατασκευαστή.
+     */
+    public List<AircraftModelDTO> getModelsByManufacturer(String manufacturer)
+            throws SQLException {
+
+        List<AircraftModelDTO> models = new ArrayList<>();
+
+        String sql =
+                "SELECT Model_ID, Manufacturer, Name " +
+                "FROM aircraft_models " +
+                "WHERE Manufacturer = ? " +
+                "ORDER BY Name";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, manufacturer);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                while (rs.next()) {
+
+                    models.add(
+
+                            new AircraftModelDTO(
+                                    rs.getInt("Model_ID"),
+                                    rs.getString("Manufacturer"),
+                                    rs.getString("Name")
+                            )
+
+                    );
+
+                }
+
+            }
+
+        }
+
+        return models;
+    }
 }
