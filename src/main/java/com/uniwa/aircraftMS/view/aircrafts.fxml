@@ -10,7 +10,7 @@
 <?import javafx.scene.text.Font?>
 
 <VBox spacing="15.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.uniwa.aircraftMS.controller.AircraftsController">
-    
+
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
@@ -23,10 +23,10 @@
 
     <TableView fx:id="aircraftTable" VBox.vgrow="ALWAYS">
         <columns>
-            <TableColumn fx:id="colId" prefWidth="50.0" text="ID" />
-            <TableColumn fx:id="colRegNo" prefWidth="150.0" text="Αριθμός Μητρώου" />
-            <TableColumn fx:id="colModel" prefWidth="200.0" text="Μοντέλο" />
+            <TableColumn fx:id="colSerialNumber" prefWidth="150.0" text="Serial Number" />
+            <TableColumn fx:id="colModelId" prefWidth="100.0" text="Model ID" />
             <TableColumn fx:id="colStatus" prefWidth="150.0" text="Κατάσταση" />
+            <TableColumn fx:id="colFlightHours" prefWidth="100.0" text="Ώρες Πτήσης" />
         </columns>
         <columnResizePolicy>
             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
@@ -34,7 +34,7 @@
     </TableView>
 
     <HBox spacing="10.0">
-        <Button text="Προσθήκη Νέου" style="-fx-base: #28a745;" textFill="WHITE"/>
+        <Button text="Προσθήκη Νέου" onAction="#openAddAircraftDialog" style="-fx-base: #28a745;" textFill="WHITE"/>
         <Button text="Επεξεργασία" style="-fx-base: #ffc107;"/>
         <Button text="Διαγραφή" style="-fx-base: #dc3545;" textFill="WHITE"/>
     </HBox>

@@ -50,6 +50,8 @@ public class AircraftDAO extends BaseDAO<Aircraft> {
             while (rs.next()) {
                 Aircraft a = new Aircraft();
                 a.setSerialNumber(rs.getString("Serial_Number"));
+                a.setModelId(rs.getInt("Model_ID")); // Έλειπε
+                a.setStatus(rs.getString("Status")); // Έλειπε
                 a.setFlightHours(rs.getBigDecimal("Flight_Hours"));
                 a.setNextServiceThreshold(rs.getDouble("Next_Service_Threshold"));
                 list.add(a);
