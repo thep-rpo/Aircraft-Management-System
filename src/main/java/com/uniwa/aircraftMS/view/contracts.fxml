@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.DatePicker?>
@@ -40,6 +43,17 @@
                     <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
                 </padding>
 
+				<HBox spacing="10">
+
+					<Label text="Διαθέσιμο Υπόλοιπο Προϋπολογισμού:"
+						   style="-fx-font-weight: bold;"/>
+
+					<Label fx:id="lblRemainingBudget"
+						   text="0 €"
+						   style="-fx-font-weight:bold; -fx-text-fill: green;"/>
+
+				</HBox>
+
                 <GridPane hgap="10.0" vgap="12.0">
 
                     <Label text="Κατασκευαστής:"
@@ -66,12 +80,53 @@
                     <TextField fx:id="txtQuantity" promptText="π.χ. 4" GridPane.rowIndex="2" GridPane.columnIndex="1" />
 
                     <Label text="Συνολικό Κόστος (€):" GridPane.rowIndex="3" GridPane.columnIndex="0" />
-                    <TextField fx:id="txtTotalCost" promptText="π.χ. 320000000" GridPane.rowIndex="3" GridPane.columnIndex="1" />
+                    <TextField fx:id="txtTotalCost" editable="false" focusTraversable="false" promptText="π.χ. 320000000" GridPane.rowIndex="3" GridPane.columnIndex="1" />
 
-                    <Label text="Ημερομηνία Παράδοσης:" GridPane.rowIndex="4" GridPane.columnIndex="0" />
-                    <DatePicker fx:id="dpSigningDate" GridPane.rowIndex="4" GridPane.columnIndex="1" />
+                    <Label text="Ημερομηνία Παράδοσης:"
+					   GridPane.rowIndex="4"
+					   GridPane.columnIndex="0"/>
+
+					<DatePicker fx:id="dpDeliveryDate"
+								GridPane.rowIndex="4"
+								GridPane.columnIndex="1"/>
+
+					<Label text="Ποσότητα Παράδοσης:"
+						   GridPane.rowIndex="5"
+						   GridPane.columnIndex="0"/>
+
+					<TextField fx:id="txtDeliveryQuantity"
+							   promptText="π.χ. 2"
+							   GridPane.rowIndex="5"
+							   GridPane.columnIndex="1"/>
+
+					<Button text="Προσθήκη"
+							fx:id="btnAddDelivery"
+							onAction="#handleAddDelivery"
+							GridPane.rowIndex="6"
+							GridPane.columnIndex="1"/>
 
                 </GridPane>
+
+				<TableView fx:id="deliveryTable"
+						   prefHeight="180">
+
+					<columns>
+
+						<TableColumn fx:id="colDeliveryDate"
+									 text="Ημερομηνία"
+									 prefWidth="220"/>
+
+						<TableColumn fx:id="colDeliveryQuantity"
+									 text="Ποσότητα"
+									 prefWidth="120"/>
+
+					</columns>
+
+				</TableView>
+				
+				<Button text="Διαγραφή Επιλεγμένης Παράδοσης"
+						fx:id="btnRemoveDelivery"
+						onAction="#handleRemoveDelivery"/>
 
                 <HBox spacing="10.0">
                     <Button text="Υποβολή Σύμβασης" onAction="#handleSaveContract" style="-fx-base: #28a745;" textFill="WHITE" />

@@ -42,10 +42,23 @@ public class MainMenuController {
         }
 
         if (AccessManager.hasPermission(role, isRoleAdmin, "CONTRACT_CRUD")) {
+
             Menu m = new Menu("Προμήθειες");
-            MenuItem list = new MenuItem("Διαχείριση Συμβάσεων");
-            list.setOnAction(e -> loadView("contracts.fxml")); 
-            m.getItems().add(list);
+
+            MenuItem contracts = new MenuItem("Διαχείριση Συμβάσεων");
+            contracts.setOnAction(e -> loadView("contracts.fxml"));
+
+            m.getItems().add(contracts);
+
+            if (AccessManager.hasPermission(role, isRoleAdmin, "BUDGET_CRUD")) {
+
+                MenuItem budget = new MenuItem("Διαχείριση Προϋπολογισμού");
+
+                budget.setOnAction(e -> loadView("budget.fxml"));
+
+                m.getItems().add(budget);
+            }
+
             menuBar.getMenus().add(m);
         }
 

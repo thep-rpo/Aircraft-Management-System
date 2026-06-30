@@ -1,10 +1,15 @@
 package com.uniwa.aircraftMS.service;
 
+import java.sql.*;
 import com.uniwa.aircraftMS.dao.ContractDAO;
 import com.uniwa.aircraftMS.model.Contract;
+import com.uniwa.aircraftMS.model.Budget;
 import com.uniwa.aircraftMS.dto.ContractTableDTO;
+import com.uniwa.aircraftMS.dto.AircraftModelDTO;
+import com.uniwa.aircraftMS.dto.DeliveryScheduleDTO;
 import java.sql.SQLException;
 import java.util.List;
+import java.math.BigDecimal;
 
 public class ContractService {
     private final ContractDAO contractDAO = new ContractDAO();
@@ -14,33 +19,119 @@ public class ContractService {
      * Δημιουργία Σύμβασης με έλεγχο προϋπολογισμού.
      * Επιστρέφει String για να ξέρει ο Controller ακριβώς τι πήγε στραβά (π.χ. UI Alert).
      */
-    public String createNewContract(Contract c, int currentUserId) throws IllegalArgumentException {
-        // 1. Βασικό Validation
-        if (c.getQuantity() <= 0) {
-            throw new IllegalArgumentException("Η ποσότητα πρέπει να είναι θετική.");
-        }
-        if (c.getTotalCost() <= 0) {
-            throw new IllegalArgumentException("Το συνολικό κόστος πρέπει να είναι θετικό.");
-        }
+    public String createNewContract(
+            Contract c,
+            List<DeliveryScheduleDTO> deliveries,
+            int currentUserId) {
 
+        if (c.getQuantity() <= 0)
+            throw new IllegalArgumentException("Η ποσότητα πρέπει να είναι θετική.");
+
+        if (c.getTotalCost() <= 0)
+            throw new IllegalArgumentException("Το συνολικό κόστος πρέπει να είναι θετικό.");
+
+	     // Το σύνολο των προγραμματισμένων παραδόσεων πρέπει να ισούται
+	     // με την ποσότητα της σύμβασης.
+	     int totalScheduled = deliveries.stream()
+	             .mapToInt(DeliveryScheduleDTO::getQuantity)
+	             .sum();
+	
+	     if (totalScheduled != c.getQuantity()) {
+	         return "INVALID_DELIVERY_QUANTITY";
+	     }
+	     
+	    Connection conn = null;
+        
         try {
-            // 2. Έλεγχος Budget
-            boolean hasFunds = budgetService.deductFromBudget(c.getTotalCost(), currentUserId);
-            if (!hasFunds) {
-                return "INSUFFICIENT_FUNDS"; // Το Controller θα δείξει το αντίστοιχο κόκκινο περίγραμμα
+
+            conn = contractDAO.openConnection();
+
+            conn.setAutoCommit(false);
+
+            Budget currentBudget = budgetService.getLatestBudget(conn);
+
+            if (currentBudget == null) {
+                conn.rollback();
+                return "DB_ERROR";
             }
 
-            // 3. Αρχικοποίηση Status & Αποθήκευση
-            c.setStatus("ΕΝΕΡΓΗ - ΠΡΟΣ ΠΑΡΑΔΟΣΗ");
-            boolean isSaved = contractDAO.insert(c);
+            long oldAmount = currentBudget.getRemainingBalance();
             
-            return isSaved ? "SUCCESS" : "DB_ERROR";
+            boolean hasFunds =
+                    budgetService.deductFromBudget(
+                            conn,
+                            c.getTotalCost());
 
-        } catch (SQLException e) {
-            e.printStackTrace();
+            if (!hasFunds) {
+
+                conn.rollback();
+
+                return "INSUFFICIENT_FUNDS";
+            }
+            
+            long newAmount = oldAmount - c.getTotalCost();
+
+            c.setStatus("ΕΝΕΡΓΗ - ΠΡΟΣ ΠΑΡΑΔΟΣΗ");
+
+            int contractId =
+                    contractDAO.insertAndReturnId(conn, c);
+
+            if (contractId <= 0) {
+
+                conn.rollback();
+
+                return "DB_ERROR";
+            }
+
+            contractDAO.insertDeliverySchedule(
+                    conn,
+                    contractId,
+                    deliveries);
+            
+            budgetService.insertBudgetLog(
+                    conn,
+                    currentBudget.getBudgetId(),
+                    currentUserId,
+                    oldAmount,
+                    newAmount);
+
+            conn.commit();
+
+            return "SUCCESS";
+
+        }
+        catch (SQLException ex) {
+
+            try {
+
+                if (conn != null) {
+                    conn.rollback();
+                }
+
+            } catch (SQLException e) {
+
+                e.printStackTrace();
+
+            }
+
+            ex.printStackTrace();
+
             return "DB_ERROR";
         }
-    }
+        finally {
+
+        	try
+        	{
+        		if (conn != null) {
+                    conn.close();
+                }
+        	}
+        	catch(Exception e)
+        	{
+        		e.printStackTrace();
+        	}
+        }
+    }   
 
     /**
      * Επιστρέφει τη λίστα για γέμισμα του TableView (χρησιμοποιώντας DTO για το JOIN).
@@ -61,6 +152,32 @@ public class ContractService {
         // Υποθέτουμε ότι το contractDAO.findAll() υπάρχει ήδη
         return contractDAO.findAll(); 
     }
+    
+    /**
+     * Επιστρέφει όλους τους διαθέσιμους κατασκευαστές.
+     */
+    public List<String> getAllManufacturers() {
+
+        try {
+            return contractDAO.getAllManufacturers();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return List.of();
+        }
+    }
+    
+    /**
+     * Επιστρέφει όλα τα μοντέλα του επιλεγμένου κατασκευαστή.
+     */
+    public List<AircraftModelDTO> getModelsByManufacturer(String manufacturer) {
+
+        try {
+            return contractDAO.getModelsByManufacturer(manufacturer);
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return List.of();
+        }
+    }
 
     /**
      * Τροποποίηση Σύμβασης με έλεγχο παραδόσεων.
@@ -80,5 +197,21 @@ public class ContractService {
             e.printStackTrace();
             return "DB_ERROR";
         }
+    }
+    
+    public BigDecimal getModelUnitCost(int modelId) {
+
+        try {
+
+            return contractDAO.getModelUnitCost(modelId);
+
+        } catch (SQLException e) {
+
+            e.printStackTrace();
+
+            return BigDecimal.ZERO;
+
+        }
+
     }
 }

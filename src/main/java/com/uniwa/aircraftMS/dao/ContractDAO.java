@@ -6,6 +6,8 @@ import java.util.List;
 import com.uniwa.aircraftMS.model.Contract;
 import com.uniwa.aircraftMS.dto.AircraftModelDTO;
 import com.uniwa.aircraftMS.dto.ContractTableDTO;
+import com.uniwa.aircraftMS.dto.DeliveryScheduleDTO;
+import java.math.BigDecimal;
 
 public class ContractDAO extends BaseDAO<Contract> {
     @Override
@@ -18,6 +20,83 @@ public class ContractDAO extends BaseDAO<Contract> {
             stmt.setString(4, c.getStatus());
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) { e.printStackTrace(); return false; }
+    }
+    
+    public int insertAndReturnId(Connection conn, Contract c)
+            throws SQLException {
+
+        String sql =
+                "INSERT INTO contracts " +
+                "(Model_ID, Quantity, Total_Cost, Status) " +
+                "VALUES (?, ?, ?, ?)";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(
+                             sql,
+                             Statement.RETURN_GENERATED_KEYS)) {
+
+            stmt.setInt(1, c.getModelId());
+            stmt.setInt(2, c.getQuantity());
+            stmt.setLong(3, c.getTotalCost());
+            stmt.setString(4, c.getStatus());
+
+            stmt.executeUpdate();
+
+            try (ResultSet rs = stmt.getGeneratedKeys()) {
+
+                if (rs.next()) {
+
+                    return rs.getInt(1);
+
+                }
+
+            }
+
+        }
+
+        return -1;
+
+    }
+    
+    public void insertDeliverySchedule(
+            Connection conn,
+            int contractId,
+            List<DeliveryScheduleDTO> deliveries)
+            throws SQLException {
+
+        String sql =
+                "INSERT INTO contract_deliveries " +
+                "(Contract_ID, Delivery_Date, Quantity_Expected, Quantity_Delivered) " +
+                "VALUES (?, ?, ?, ?)";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            for (DeliveryScheduleDTO d : deliveries) {
+
+                stmt.setInt(1, contractId);
+
+                stmt.setDate(
+                        2,
+                        Date.valueOf(
+                                d.getDeliveryDate()));
+
+                stmt.setInt(
+                        3,
+                        d.getQuantity());
+
+                stmt.setInt(
+                        4,
+                        0);
+
+                stmt.addBatch();
+
+            }
+
+            stmt.executeBatch();
+
+        }
+
     }
 
     @Override
@@ -121,5 +200,34 @@ public class ContractDAO extends BaseDAO<Contract> {
         }
 
         return models;
+    }
+    
+    public BigDecimal getModelUnitCost(int modelId) throws SQLException {
+
+        String sql =
+                "SELECT Cost " +
+                "FROM aircraft_models " +
+                "WHERE Model_ID = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, modelId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+                    return rs.getBigDecimal("Cost");
+                }
+
+            }
+
+        }
+
+        return BigDecimal.ZERO;
+    }
+    
+    public Connection openConnection() throws SQLException {
+        return getConnection();
     }
 }
