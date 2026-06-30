@@ -22,6 +22,7 @@ public class ContractDAO extends BaseDAO<Contract> {
         } catch (SQLException e) { e.printStackTrace(); return false; }
     }
     
+    
     public int insertAndReturnId(Connection conn, Contract c)
             throws SQLException {
 

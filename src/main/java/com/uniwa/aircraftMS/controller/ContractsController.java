@@ -1,34 +1,148 @@
 package com.uniwa.aircraftMS.controller;
 
+import com.uniwa.aircraftMS.model.Budget;
+import com.uniwa.aircraftMS.service.BudgetService;
 import com.uniwa.aircraftMS.model.Contract;
 import com.uniwa.aircraftMS.service.ContractService;
+import com.uniwa.aircraftMS.dto.AircraftModelDTO;
+import com.uniwa.aircraftMS.dto.DeliveryScheduleDTO;
 import com.uniwa.aircraftMS.utils.AlertWrapper;
 import com.uniwa.aircraftMS.utils.SessionManager; // Για να ξέρουμε ποιος χρήστης είναι συνδεδεμένος
 import javafx.fxml.FXML;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.cell.PropertyValueFactory;
 import java.math.BigDecimal;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import java.time.LocalDate;
+import javafx.scene.control.Label;
 
 public class ContractsController {
 
     // FXML Πεδία που αντιστοιχούν στο Scene Builder
-    @FXML private TextField txtContractNumber;
-    @FXML private TextField txtModelId; // Ιδανικά αυτό θα γίνει ComboBox στο μέλλον
+	@FXML private ComboBox<String> cmbManufacturer;
+	@FXML private ComboBox<AircraftModelDTO> cmbModel;
     @FXML private TextField txtQuantity;
     @FXML private TextField txtTotalCost;
-    @FXML private DatePicker dpSigningDate;
-
+    @FXML private DatePicker dpDeliveryDate;
+    @FXML private TextField txtDeliveryQuantity;
+    @FXML private TableView<DeliveryScheduleDTO> deliveryTable;
+    @FXML private TableColumn<DeliveryScheduleDTO, LocalDate> colDeliveryDate;
+    @FXML private TableColumn<DeliveryScheduleDTO, Integer> colDeliveryQuantity;
+    @FXML private Label lblRemainingBudget;
+    
+    private long remainingBudget = 0;
     private ContractService contractService;
-
+    private final ObservableList<DeliveryScheduleDTO> deliveries = FXCollections.observableArrayList();
+    private BigDecimal currentCost = BigDecimal.ZERO;
+    
     public void initialize() {
-        this.contractService = new ContractService();
+
+        contractService = new ContractService();
+
+        loadManufacturers();
+
+        cmbManufacturer.setOnAction(event -> {
+
+            String manufacturer = cmbManufacturer.getValue();
+
+            if (manufacturer != null) {
+
+                loadModels(manufacturer);
+
+            }
+
+        });
+        
+        cmbModel.setOnAction(event -> {
+
+            AircraftModelDTO model = cmbModel.getValue();
+
+            if (model != null) {
+
+                currentCost =
+                        contractService.getModelUnitCost(
+                                model.getModelId());
+
+                recalculateTotalCost();
+
+            }
+
+        });
+
+        txtQuantity.textProperty().addListener((obs, oldVal, newVal) -> recalculateTotalCost());
+        
+        colDeliveryDate.setCellValueFactory(new PropertyValueFactory<>("deliveryDate"));
+        colDeliveryQuantity.setCellValueFactory(new PropertyValueFactory<>("quantity"));
+        deliveryTable.setItems(deliveries);
+        
+        loadRemainingBudget();
+    }
+    
+    private void recalculateTotalCost() {
+
+        if (currentCost.equals(BigDecimal.ZERO)
+                || txtQuantity.getText().trim().isEmpty()) {
+            return;
+        }
+
+        try {
+
+            int quantity = Integer.parseInt(txtQuantity.getText().trim());
+
+            BigDecimal total = currentCost.multiply(BigDecimal.valueOf(quantity));
+
+            txtTotalCost.setText(total.toPlainString());
+            validateBudget();
+            updateBudgetIndicator();
+
+        } catch (NumberFormatException e) {
+
+            // Ο χρήστης γράφει ακόμα στο πεδίο ποσότητας — αγνοούμε προσωρινά
+
+        }
+
+    }
+    
+    private void loadManufacturers() {
+
+        cmbManufacturer.setItems(
+
+                FXCollections.observableArrayList(
+
+                        contractService.getAllManufacturers()
+
+                )
+
+        );
+
+    }
+    
+    private void loadModels(String manufacturer) {
+
+        cmbModel.setItems(
+
+                FXCollections.observableArrayList(
+
+                        contractService.getModelsByManufacturer(manufacturer)
+
+                )
+
+        );
+
     }
 
     @FXML
     private void handleSaveContract() {
         // 1. Input Validation (Έλεγχος αν υπάρχουν κενά πεδία)
-        if (txtContractNumber.getText().trim().isEmpty() || txtQuantity.getText().trim().isEmpty() || 
-            txtTotalCost.getText().trim().isEmpty() || dpSigningDate.getValue() == null) {
+        if (cmbManufacturer.getValue() == null
+                || cmbModel.getValue() == null
+                || txtQuantity.getText().trim().isEmpty()
+                || txtTotalCost.getText().trim().isEmpty()) {
             
             AlertWrapper.showError("Σφάλμα Εισαγωγής", "Παρακαλώ συμπληρώστε όλα τα υποχρεωτικά πεδία.");
             return;
@@ -38,8 +152,20 @@ public class ContractsController {
             // 2. Μετατροπή των τύπων δεδομένων
             int quantity = Integer.parseInt(txtQuantity.getText().trim());
             BigDecimal totalCost = new BigDecimal(txtTotalCost.getText().trim());
-            int modelId = Integer.parseInt(txtModelId.getText().trim());
+            
+            AircraftModelDTO selectedModel = cmbModel.getValue();
+            int modelId = selectedModel.getModelId();
 
+            if (deliveries.isEmpty()) {
+
+                AlertWrapper.showError(
+                        "Σφάλμα",
+                        "Πρέπει να καταχωρηθεί τουλάχιστον μία προγραμματισμένη παράδοση.");
+
+                return;
+
+            }
+            
             // 3. Δημιουργία του αντικειμένου (Μοντέλου)
             Contract newContract = new Contract();
             newContract.setModelId(modelId);
@@ -49,13 +175,14 @@ public class ContractsController {
 
             // 4. Κλήση της Business Logic
             int userId = SessionManager.getInstance().getUserId();            
-            String result = contractService.createNewContract(newContract, userId);
+            String result = contractService.createNewContract(newContract, deliveries, userId);
 
             // 5. Διαχείριση Αποτελέσματος στο UI
             switch (result) {
                 case "SUCCESS":
                     AlertWrapper.showSuccess("Επιτυχία", "Η σύμβαση καταχωρήθηκε και το κονδύλι ενημερώθηκε!");
                     clearFields();
+                    loadRemainingBudget();
                     break;
                 case "INSUFFICIENT_FUNDS":
                     // Το περίγραμμα γίνεται κόκκινο όπως ζητάει το SRS (περίπτωση E1)
@@ -65,19 +192,218 @@ public class ContractsController {
                 case "DB_ERROR":
                     AlertWrapper.showError("Σφάλμα Συστήματος", "Προέκυψε σφάλμα κατά την αποθήκευση στη βάση.");
                     break;
+                case "INVALID_DELIVERY_QUANTITY":
+                    AlertWrapper.showError(
+                            "Μη έγκυρο χρονοδιάγραμμα",
+                            "Το άθροισμα των ποσοτήτων των προγραμματισμένων παραδόσεων πρέπει να είναι ίσο με την ποσότητα της σύμβασης.");
+                    break;
             }
 
         } catch (NumberFormatException e) {
-            AlertWrapper.showError("Λάθος Μορφή", "Τα πεδία Ποσότητα, Κόστος και Model ID πρέπει να περιέχουν μόνο αριθμούς.");
+            AlertWrapper.showError("Λάθος Μορφή", "Τα πεδία Ποσότητα και Κόστος πρέπει να περιέχουν μόνο αριθμούς.");
         }
     }
+    
+    @FXML
+    private void handleAddDelivery() {
 
+        if (dpDeliveryDate.getValue() == null) {
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Επιλέξτε ημερομηνία παράδοσης.");
+
+            return;
+        }
+
+        if (txtDeliveryQuantity.getText().trim().isEmpty()) {
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Συμπληρώστε ποσότητα.");
+
+            return;
+        }
+
+        try {
+
+            int quantity =
+                    Integer.parseInt(
+                            txtDeliveryQuantity.getText().trim());
+
+            if (quantity <= 0) {
+
+                AlertWrapper.showError(
+                        "Σφάλμα",
+                        "Η ποσότητα πρέπει να είναι θετική.");
+
+                return;
+            }
+
+            if (dpDeliveryDate.getValue().isBefore(LocalDate.now())) {
+
+                AlertWrapper.showError(
+                        "Μη έγκυρη ημερομηνία",
+                        "Η ημερομηνία δεν μπορεί να είναι στο παρελθόν.");
+
+                return;
+            }
+
+            deliveries.add(
+
+                    new DeliveryScheduleDTO(
+
+                            dpDeliveryDate.getValue(),
+                            quantity
+
+                    )
+
+            );
+
+            dpDeliveryDate.setValue(null);
+            txtDeliveryQuantity.clear();
+
+        }
+
+        catch (NumberFormatException ex) {
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Η ποσότητα πρέπει να είναι αριθμός.");
+
+        }
+
+    }
+    
+    @FXML
+    private void handleRemoveDelivery() {
+
+        DeliveryScheduleDTO selected =
+                deliveryTable.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Επιλέξτε μία παράδοση.");
+
+            return;
+        }
+
+        deliveries.remove(selected);
+
+    }
+    
+    private void loadRemainingBudget() {
+
+        Budget budget =
+                new BudgetService().getLatestBudget();
+
+        if (budget == null) {
+
+            lblRemainingBudget.setText("Δεν υπάρχει διαθέσιμος προϋπολογισμός");
+
+            return;
+        }
+
+        remainingBudget = budget.getRemainingBalance();
+
+        lblRemainingBudget.setText(
+
+                String.format("%,d €",
+                        remainingBudget)
+
+        );
+
+        updateBudgetIndicator();
+
+    }
+    
+    private void updateBudgetIndicator() {
+
+        if (txtTotalCost.getText().isBlank()) {
+
+            lblRemainingBudget.setStyle("-fx-font-weight:bold;");
+
+            return;
+        }
+
+        try {
+
+            long contractCost =
+                    Long.parseLong(txtTotalCost.getText());
+
+            if (contractCost <= remainingBudget) {
+
+                lblRemainingBudget.setStyle(
+                        "-fx-font-weight:bold;" +
+                        "-fx-text-fill:green;");
+
+            }
+            else {
+
+                lblRemainingBudget.setStyle(
+                        "-fx-font-weight:bold;" +
+                        "-fx-text-fill:red;");
+
+            }
+
+        }
+        catch (NumberFormatException ex) {
+
+            lblRemainingBudget.setStyle("-fx-font-weight:bold;");
+
+        }
+
+    }
+    
+    private void validateBudget() {
+
+        Budget budget = new BudgetService().getLatestBudget();
+
+        if (budget == null) {
+            txtTotalCost.setStyle(null);
+            return;
+        }
+
+        try {
+
+            long totalCost = Long.parseLong(txtTotalCost.getText());
+
+            if (totalCost > budget.getRemainingBalance()) {
+
+                txtTotalCost.setStyle(
+                        "-fx-border-color:red;" +
+                        "-fx-border-width:2;");
+
+            } else {
+
+                txtTotalCost.setStyle(
+                        "-fx-border-color:green;" +
+                        "-fx-border-width:2;");
+
+            }
+
+        } catch (Exception e) {
+
+            txtTotalCost.setStyle(null);
+
+        }
+    }
+    
     private void clearFields() {
-        txtContractNumber.clear();
-        txtModelId.clear();
+    	cmbManufacturer.getSelectionModel().clearSelection();
+    	cmbModel.getItems().clear();
+    	cmbModel.getSelectionModel().clearSelection();
+    	
         txtQuantity.clear();
         txtTotalCost.clear();
-        dpSigningDate.setValue(null);
-        txtTotalCost.setStyle(null); // Καθαρισμός του κόκκινου περιγράμματος
+        txtTotalCost.setStyle(""); // Καθαρισμός του κόκκινου περιγράμματος
+        
+        deliveries.clear();
+        dpDeliveryDate.setValue(null);
+        txtDeliveryQuantity.clear();
+        
+        lblRemainingBudget.setStyle("-fx-font-weight:bold;");
     }
 }

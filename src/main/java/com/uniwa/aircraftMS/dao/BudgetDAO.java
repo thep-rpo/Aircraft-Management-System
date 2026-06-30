@@ -14,6 +14,7 @@ import com.uniwa.aircraftMS.model.Budget;
 
 public class BudgetDAO extends BaseDAO<Budget> {
 	
+	
     @Override
     public boolean insert(Budget b) {
         String sql = "INSERT INTO budget (Total_Amount, Remaining_Balance, Approval_Year, Approval_Date) VALUES (?, ?, ?, ?)";

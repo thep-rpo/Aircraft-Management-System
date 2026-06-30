@@ -15,6 +15,7 @@ public class ContractService {
     private final ContractDAO contractDAO = new ContractDAO();
     private final BudgetService budgetService = new BudgetService(); // Προσθήκη για τον έλεγχο κονδυλίου
 
+    
     /**
      * Δημιουργία Σύμβασης με έλεγχο προϋπολογισμού.
      * Επιστρέφει String για να ξέρει ο Controller ακριβώς τι πήγε στραβά (π.χ. UI Alert).
