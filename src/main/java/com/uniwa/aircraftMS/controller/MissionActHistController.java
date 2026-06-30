@@ -11,7 +11,7 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.util.List;
-
+import javafx.event.ActionEvent;
 public class MissionActHistController {
 
     @FXML private ToggleButton btnToggleProgram;
@@ -178,16 +178,38 @@ public class MissionActHistController {
     }
 
     @FXML
-    private void activateMission() {
-        Mission selected = getSelectedMission(); 
-        if (selected != null) {
-            try {
-                missionService.activateMission(selected.getId());
-                showAlert(Alert.AlertType.INFORMATION, "Επιτυχία", "Η αποστολή ενεργοποιήθηκε.");
-                performSearch(); 
-            } catch (Exception e) {
-                showAlert(Alert.AlertType.ERROR, "Σφάλμα", e.getMessage());
-            }
+    public void activateMission(ActionEvent event) {
+        Mission selected = tblScheduledAll.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+
+        // --- THE NEW EMERGENCY MAINTENANCE CHECK ---
+        boolean unreadyFound = missionService.validateAndCleanMissionAircraft(selected.getId());
+        
+        if (unreadyFound) {
+            // Kick-out happened! Throw the specific error message and STOP activation.
+            showAlert(Alert.AlertType.ERROR, "Αδυναμία Εκκίνησης", 
+                "Βρέθηκε αεροσκάφος σε συντήρηση αδυναμία εκκίνησης αποστολής επιστροφή σε φάση ανάθεσης αεροσκάφους.");
+            
+            // Refresh the screen. The mission will now show as incomplete and won't be activatable!
+            performSearch(); 
+            return; 
+        }
+        // ------------------------------------------
+
+        // If the code reaches here, all planes are Flight Ready. Proceed normally!
+        try {
+            missionService.activateMission(selected.getId());
+            showAlert(Alert.AlertType.INFORMATION, "Επιτυχία", "Η αποστολή (ID: " + selected.getId() + ") ενεργοποιήθηκε επιτυχώς!");
+            
+            // Refresh tables after activation
+            performSearch();
+            
+            btnActivate.setDisable(true);
+            btnConclude.setDisable(true);
+            listAssignedAircraft.getItems().clear();
+            
+        } catch (Exception e) {
+            showAlert(Alert.AlertType.ERROR, "Σφάλμα Ενεργοποίησης", e.getMessage());
         }
     }
 

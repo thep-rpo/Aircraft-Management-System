@@ -115,21 +115,22 @@ public class MissionDAO extends BaseDAO<Mission> {
     
     // --- ΝΕΑ ΜΕΘΟΔΟΣ ΓΙΑ ΤΗ ΔΕΣΜΕΥΣΗ ΑΕΡΟΣΚΑΦΩΝ (UC-AM-1A-2) ---
     public boolean assignAircraftsToMission(int missionId, List<String> serialNumbers) {
-        // Τα δύο SQL ερωτήματα που πρέπει να τρέξουν ταυτόχρονα
-    	int required = getRequiredQuantity(missionId);
-    	int assigned = getAssignedAircraftCount(missionId);
+        // Έλεγχος χωρητικότητας αποστολής
+        int required = getRequiredQuantity(missionId);
+        int assigned = getAssignedAircraftCount(missionId);
 
-    	if (assigned + serialNumbers.size() > required) {
-    	    throw new IllegalArgumentException(
-    	        "Mission requires only "
-    	        + required
-    	        + " aircraft. Already assigned: "
-    	        + assigned
-    	        + "."
-    	    );
-    	}
-    	
-    	String insertAssignmentSql = "INSERT INTO mission_assignments (Mission_ID, Serial_Number) VALUES (?, ?)";
+        if (assigned + serialNumbers.size() > required) {
+            throw new IllegalArgumentException(
+                "Mission requires only "
+                + required
+                + " aircraft. Already assigned: "
+                + assigned
+                + "."
+            );
+        }
+        
+        String insertAssignmentSql = "INSERT INTO mission_assignments (Mission_ID, Serial_Number) VALUES (?, ?)";
+        // YOUR FIX: Change aircraft status to 'On Mission' right when assigned
         String updateAircraftSql = "UPDATE aircraft SET Status = 'On Mission' WHERE Serial_Number = ?";
 
         Connection conn = null;
@@ -142,19 +143,17 @@ public class MissionDAO extends BaseDAO<Mission> {
             try (PreparedStatement insertStmt = conn.prepareStatement(insertAssignmentSql);
                  PreparedStatement updateStmt = conn.prepareStatement(updateAircraftSql)) {
 
-                // Διατρέχουμε όλα τα επιλεγμένα αεροσκάφη και τα βάζουμε στο "καλάθι" (Batch)
+                // Διατρέχουμε όλα τα επιλεγμένα αεροσκάφη και εκτελούμε και τα δύο ερωτήματα
                 for (String serialNumber : serialNumbers) {
-                    // Ετοιμασία για το mission_assignments
                     insertStmt.setInt(1, missionId);
                     insertStmt.setString(2, serialNumber);
                     insertStmt.addBatch();
 
-                    // Ετοιμασία για το aircraft (αλλαγή status)
                     updateStmt.setString(1, serialNumber);
                     updateStmt.addBatch();
                 }
 
-                // 2. Εκτέλεση όλων των ερωτημάτων μαζικά
+                // 2. Εκτέλεση ερωτημάτων μαζικά
                 insertStmt.executeBatch();
                 updateStmt.executeBatch();
             }
@@ -186,7 +185,6 @@ public class MissionDAO extends BaseDAO<Mission> {
             }
         }
     }
-    
     // --- ΝΕΑ ΜΕΘΟΔΟΣ ΓΙΑ ΤΗ ΦΟΡΤΩΣΗ SCHEDULED ΑΠΟΣΤΟΛΩΝ ---
     // --- ΕΝΗΜΕΡΩΜΕΝΗ ΜΕΘΟΔΟΣ: Φόρτωση ΜΟΝΟ μελλοντικών/σημερινών Scheduled αποστολών ---
     public List<Mission> getScheduledMissions() {
@@ -618,5 +616,48 @@ public class MissionDAO extends BaseDAO<Mission> {
         return list;
     }
     
+    // --- NEW VERSION FOR YOUR CUSTOM WORKFLOW ---
+    public boolean removeNonReadyAircraftFromMission(int missionId) {
+        // 1. Safely count if there are any assigned planes that dropped into 'Maintenance'
+        String checkSql = """
+            SELECT COUNT(*) FROM mission_assignments ma
+            JOIN aircraft a ON ma.Serial_Number = a.Serial_Number
+            WHERE ma.Mission_ID = ? AND a.Status = 'Maintenance'
+            """;
+            
+        // 2. Delete ONLY the aircraft in Maintenance from this mission
+        String deleteSql = """
+            DELETE FROM mission_assignments 
+            WHERE Mission_ID = ? AND Serial_Number IN (
+                SELECT Serial_Number FROM aircraft WHERE Status = 'Maintenance'
+            )
+            """;
+
+        try (Connection conn = getConnection()) {
+            
+            // Run the check
+            try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
+                checkStmt.setInt(1, missionId);
+                ResultSet rs = checkStmt.executeQuery();
+                
+                if (rs.next() && rs.getInt(1) > 0) {
+                    // MAINTENANCE PLANES FOUND! Unassign them now.
+                    try (PreparedStatement delStmt = conn.prepareStatement(deleteSql)) {
+                        delStmt.setInt(1, missionId);
+                        delStmt.executeUpdate();
+                    }
+                    // Return TRUE to tell the controller that broken planes were removed and a spot opened up!
+                    return true; 
+                }
+            }
+            
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return true; 
+        }
+        
+        // Return FALSE if all assigned aircraft are safe ('On Mission')
+        return false;
+    }
     
 }

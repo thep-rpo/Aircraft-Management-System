@@ -156,4 +156,9 @@ public class MissionService {
         missionDAO.releaseAircraftForConcludedMission(missionId);
     }
     
+    // --- NEW: Validates aircraft status before activation ---
+    public boolean validateAndCleanMissionAircraft(int missionId) {
+        return missionDAO.removeNonReadyAircraftFromMission(missionId);
+    }
+    
 }
