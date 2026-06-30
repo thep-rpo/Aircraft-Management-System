@@ -35,8 +35,8 @@
 
     <HBox spacing="10.0">
         <Button text="Προσθήκη Νέου" onAction="#openAddAircraftDialog" style="-fx-base: #28a745;" textFill="WHITE"/>
-        <Button text="Επεξεργασία" style="-fx-base: #ffc107;"/>
-        <Button text="Διαγραφή" style="-fx-base: #dc3545;" textFill="WHITE"/>
+        <Button text="Επεξεργασία" onAction="#handleEdit" style="-fx-base: #ffc107;"/>
+        <Button text="Διαγραφή" onAction="#handleDelete" style="-fx-base: #dc3545;" textFill="WHITE"/>
     </HBox>
 
 </VBox>

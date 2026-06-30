@@ -21,7 +21,7 @@
     <TextField fx:id="txtSerialNumber" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
     <Label text="Model ID:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-    <TextField fx:id="txtModelId" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+    <ComboBox fx:id="cmbModel" GridPane.columnIndex="1" GridPane.rowIndex="1" prefWidth="250.0"/>
 
     <Label text="Κατάσταση:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
     <ComboBox fx:id="cmbStatus" GridPane.columnIndex="1" GridPane.rowIndex="2">

@@ -63,4 +63,65 @@ public class AircraftsController {
         ObservableList<Aircraft> aircraftList = FXCollections.observableArrayList(aircraftService.getAllAircrafts());
         aircraftTable.setItems(aircraftList);
     }
+
+    @FXML
+    private void handleDelete() {
+        Aircraft selectedAircraft = aircraftTable.getSelectionModel().getSelectedItem();
+
+        if (selectedAircraft != null) {
+            // Παραθυράκι επιβεβαίωσης
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION);
+            alert.setTitle("Επιβεβαίωση Διαγραφής");
+            alert.setHeaderText("Πρόκειται να διαγράψετε ένα αεροσκάφος.");
+            alert.setContentText("Είστε σίγουροι ότι θέλετε να διαγράψετε το S/N: " + selectedAircraft.getSerialNumber() + ";");
+
+            java.util.Optional<javafx.scene.control.ButtonType> result = alert.showAndWait();
+            if (result.isPresent() && result.get() == javafx.scene.control.ButtonType.OK) {
+                aircraftService.deleteAircraft(selectedAircraft.getSerialNumber());
+                loadData(); // Ανανέωση του πίνακα
+            }
+        } else {
+            // Προειδοποίηση αν ο χρήστης πάτησε διαγραφή χωρίς να επιλέξει γραμμή
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
+            alert.setTitle("Καμία Επιλογή");
+            alert.setHeaderText(null);
+            alert.setContentText("Παρακαλώ επιλέξτε ένα αεροσκάφος από τον πίνακα πρώτα.");
+            alert.showAndWait();
+        }
+    }
+
+    @FXML
+    private void handleEdit() {
+        Aircraft selectedAircraft = aircraftTable.getSelectionModel().getSelectedItem();
+
+        if (selectedAircraft != null) {
+            try {
+                javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/com/uniwa/aircraftMS/view/edit_aircraft.fxml"));
+                javafx.scene.Parent root = loader.load();
+
+                EditAircraftController controller = loader.getController();
+                controller.setAircraft(selectedAircraft); // Περνάμε τα δεδομένα στη φόρμα
+
+                javafx.stage.Stage dialogStage = new javafx.stage.Stage();
+                dialogStage.setTitle("Επεξεργασία Αεροσκάφους");
+                dialogStage.initModality(javafx.stage.Modality.WINDOW_MODAL);
+                dialogStage.initOwner(aircraftTable.getScene().getWindow());
+                dialogStage.setScene(new javafx.scene.Scene(root));
+
+                dialogStage.showAndWait();
+
+                if (controller.isUpdateClicked()) {
+                    loadData(); // Ανανέωση του πίνακα αν αποθηκεύτηκαν οι αλλαγές
+                }
+            } catch (java.io.IOException e) {
+                e.printStackTrace();
+            }
+        } else {
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
+            alert.setTitle("Καμία Επιλογή");
+            alert.setHeaderText(null);
+            alert.setContentText("Παρακαλώ επιλέξτε ένα αεροσκάφος από τον πίνακα πρώτα.");
+            alert.showAndWait();
+        }
+    }
 }

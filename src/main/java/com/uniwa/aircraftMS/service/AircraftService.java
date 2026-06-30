@@ -17,4 +17,16 @@ public class AircraftService {
     public List<Aircraft> getAllAircrafts() {
         return aircraftDAO.findAll();
     }
+
+    public java.util.Map<String, Integer> getAircraftModelsMap() {
+        return aircraftDAO.getAircraftModelsMap();
+    }
+
+    public boolean updateAircraft(Aircraft a) {
+        return aircraftDAO.update(a);
+    }
+
+    public boolean deleteAircraft(String serialNumber) {
+        return aircraftDAO.delete(serialNumber);
+    }
 }

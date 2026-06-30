@@ -60,56 +60,56 @@ public class AircraftDAO extends BaseDAO<Aircraft> {
         return list;
     }
 
-    
+
     @Override public Aircraft findById(Object id) { return null; }
-    
-    
+
+
     // FETCH ONLY FLIGHT READY (Database string: 'Flight Ready') -Giannis
     public List<Aircraft> getFlightReadyAircrafts() {
         List<Aircraft> list = new ArrayList<>();
         String sql = "SELECT * FROM aircraft WHERE Status = 'Flight Ready'";
-        
+
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
                 Aircraft a = new Aircraft();
                 a.setSerialNumber(rs.getString("Serial_Number"));
-                a.setModelId(rs.getInt("Model_ID")); 
+                a.setModelId(rs.getInt("Model_ID"));
                 a.setStatus(rs.getString("Status"));
                 a.setFlightHours(rs.getBigDecimal("Flight_Hours"));
                 a.setNextServiceThreshold(rs.getDouble("Next_Service_Threshold"));
                 list.add(a);
             }
-        } catch (SQLException e) { 
-            e.printStackTrace(); 
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
         return list;
     }
-    
+
     //METHOD: Filter by both Status AND Model USED IN MISSIONASSIGNMENT so we have the flight ready by model -Giannis
-    
+
     public List<Aircraft> getAvailableAircraftByModel(int modelId) {
         List<Aircraft> list = new ArrayList<>();
         String sql = "SELECT * FROM aircraft WHERE Status = 'Flight Ready' AND Model_ID = ?";
-        
+
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, modelId);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     Aircraft a = new Aircraft();
                     a.setSerialNumber(rs.getString("Serial_Number"));
-                    a.setModelId(rs.getInt("Model_ID")); 
+                    a.setModelId(rs.getInt("Model_ID"));
                     a.setStatus(rs.getString("Status"));
                     a.setFlightHours(rs.getBigDecimal("Flight_Hours"));
                     a.setNextServiceThreshold(rs.getDouble("Next_Service_Threshold"));
                     list.add(a);
                 }
             }
-        } catch (SQLException e) { 
-            e.printStackTrace(); 
+        } catch (SQLException e) {
+            e.printStackTrace();
         }
         return list;
     }
-	
+
     // CHECK AVAILABILITY BY MODEL (Database Master string: 'Flight Ready') -GIANNIS
     public int getAvailableCountByModel(int modelId) {
         String sql = "SELECT COUNT(*) FROM aircraft WHERE Model_ID = ? AND Status = 'Flight Ready'";
@@ -117,12 +117,30 @@ public class AircraftDAO extends BaseDAO<Aircraft> {
             stmt.setInt(1, modelId);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    return rs.getInt(1); 
+                    return rs.getInt(1);
                 }
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return 0; 
+        return 0;
+    }
+
+    // Νέα μέθοδος για να γεμίσει το ComboBox με τα Μοντέλα
+    public java.util.Map<String, Integer> getAircraftModelsMap() {
+        java.util.Map<String, Integer> map = new java.util.HashMap<>();
+        String sql = "SELECT Model_ID, Name, Manufacturer FROM aircraft_models";
+
+        try (Connection conn = getConnection(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
+            while (rs.next()) {
+                // Φτιάχνει το κείμενο π.χ. "F-16 Fighting Falcon (Lockheed Martin)"
+                String displayName = rs.getString("Name") + " (" + rs.getString("Manufacturer") + ")";
+                map.put(displayName, rs.getInt("Model_ID"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return map;
     }
 }
+

@@ -8,11 +8,12 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import javafx.scene.control.Button;
 import java.math.BigDecimal;
+import java.util.Map;
 
 public class AddAircraftController {
 
     @FXML private TextField txtSerialNumber;
-    @FXML private TextField txtModelId;
+    @FXML private ComboBox<String> cmbModel; // Άλλαξε από TextField σε ComboBox
     @FXML private ComboBox<String> cmbStatus;
     @FXML private TextField txtFlightHours;
     @FXML private TextField txtThreshold;
@@ -21,9 +22,21 @@ public class AddAircraftController {
     private final AircraftService aircraftService = new AircraftService();
     private boolean saveClicked = false;
 
+    // Το λεξικό που θα κρατάει τη σύνδεση Ονόματος -> ID
+    private Map<String, Integer> modelMap;
+
     @FXML
     public void initialize() {
         cmbStatus.setValue("Flight Ready");
+
+        // Φέρνουμε τα μοντέλα από τη βάση και γεμίζουμε το ComboBox
+        modelMap = aircraftService.getAircraftModelsMap();
+        cmbModel.getItems().addAll(modelMap.keySet());
+
+        // Προεπιλογή του πρώτου στοιχείου αν η λίστα δεν είναι άδεια
+        if (!modelMap.isEmpty()) {
+            cmbModel.getSelectionModel().selectFirst();
+        }
     }
 
     public boolean isSaveClicked() {
@@ -35,7 +48,12 @@ public class AddAircraftController {
         try {
             Aircraft aircraft = new Aircraft();
             aircraft.setSerialNumber(txtSerialNumber.getText());
-            aircraft.setModelId(Integer.parseInt(txtModelId.getText()));
+
+            // Παίρνουμε το κείμενο που διάλεξε ο χρήστης και βρίσκουμε το ID του από το Map
+            String selectedModelName = cmbModel.getValue();
+            int realModelId = modelMap.get(selectedModelName);
+            aircraft.setModelId(realModelId);
+
             aircraft.setStatus(cmbStatus.getValue());
             aircraft.setFlightHours(new BigDecimal(txtFlightHours.getText()));
             aircraft.setNextServiceThreshold(Double.parseDouble(txtThreshold.getText()));
