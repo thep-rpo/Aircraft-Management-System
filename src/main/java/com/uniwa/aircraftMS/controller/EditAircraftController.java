@@ -35,15 +35,34 @@ public class EditAircraftController {
     public void setAircraft(Aircraft aircraft) {
         this.currentAircraft = aircraft;
         txtSerialNumber.setText(aircraft.getSerialNumber());
-        cmbStatus.setValue(aircraft.getStatus());
         txtFlightHours.setText(aircraft.getFlightHours().toString());
         txtThreshold.setText(String.valueOf(aircraft.getNextServiceThreshold()));
 
+        // Βρίσκει και θέτει το σωστό όνομα μοντέλου
         for (Map.Entry<String, Integer> entry : modelMap.entrySet()) {
             if (entry.getValue() == aircraft.getModelId()) {
                 cmbModel.setValue(entry.getKey());
                 break;
             }
+        }
+
+        // --- ΕΞΥΠΝΗ ΛΟΓΙΚΗ ΚΑΤΑΣΤΑΣΗΣ ---
+        if ("On Mission".equals(aircraft.getStatus())) {
+            // Αν το αεροπλάνο είναι ΗΔΗ σε αποστολή, προσθέτουμε την επιλογή προσωρινά για να φαίνεται
+            if (!cmbStatus.getItems().contains("On Mission")) {
+                cmbStatus.getItems().add("On Mission");
+            }
+            cmbStatus.setValue("On Mission");
+            // Κλειδώνουμε το πεδίο: Δεν μπορεί να το αλλάξει μέχρι να τελειώσει η αποστολή αυτόματα!
+            cmbStatus.setDisable(true);
+        } else {
+            // Αν ΔΕΝ είναι σε αποστολή, του δίνουμε κανονικά πρόσβαση να επιλέξει
+            // μεταξύ Flight Ready και Maintenance (το πεδίο παραμένει ξεκλείδωτο)
+            cmbStatus.setValue(aircraft.getStatus());
+            cmbStatus.setDisable(false);
+
+            // Καθαρίζουμε το "On Mission" σε περίπτωση που είχε μπει από προηγούμενο κλικ
+            cmbStatus.getItems().remove("On Mission");
         }
     }
 

@@ -1,0 +1,127 @@
+/* --- Βασικό Φόντο και Γραμματοσειρά για όλα τα στοιχεία --- */
+.root, .vbox, .hbox, .grid-pane, .border-pane, .pane, .anchor-pane {
+    -fx-background-color: #1e1e1e;
+    -fx-font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+    -fx-font-size: 14px;
+}
+
+/* --- Ετικέτες (Labels) --- */
+.label {
+    -fx-text-fill: #e0e0e0;
+}
+
+/* --- Κουμπιά (Buttons) - Χακί / Olive Drab --- */
+.button {
+    -fx-background-color: #4b5320;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 4px;
+    -fx-padding: 8px 15px;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #6b772e; /* Πιο ανοιχτό χακί στο hover */
+}
+
+.button:pressed {
+    -fx-background-color: #363c17;
+}
+
+/* --- Πεδία Κειμένου (TextFields) και ComboBox --- */
+.text-field, .combo-box, .combo-box .list-cell {
+    -fx-background-color: #2b2b2b;
+    -fx-text-fill: white;
+    -fx-border-color: #4b5320;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+    -fx-padding: 5px;
+}
+
+.text-field:focused, .combo-box:focused {
+    -fx-border-color: #8c9e47;
+    -fx-border-width: 2px;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #2b2b2b;
+    -fx-border-color: #4b5320;
+}
+
+.combo-box-popup .list-cell:hover {
+    -fx-background-color: #4b5320;
+    -fx-text-fill: white;
+}
+
+/* --- Πίνακας Δεδομένων (TableView) --- */
+.table-view {
+    -fx-background-color: #1e1e1e;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 1px;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #121212;
+}
+
+.table-view .column-header {
+    -fx-background-color: #121212;
+    -fx-border-color: #2b2b2b;
+    -fx-border-width: 0 1px 1px 0;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #8c9e47; /* Ανοιχτό λαδί για τους τίτλους */
+    -fx-font-weight: bold;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #252525;
+}
+
+.table-row-cell:even {
+    -fx-background-color: #1e1e1e;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #4b5320;
+    -fx-text-fill: white;
+}
+
+.table-cell {
+    -fx-text-fill: #d3d3d3;
+    -fx-border-color: transparent transparent #2b2b2b transparent;
+}
+
+/* --- Ρυθμίσεις για την Κεντρική Μπάρα Μενού --- */
+.menu-bar {
+    -fx-background-color: #121212;
+    -fx-border-color: transparent transparent #4b5320 transparent;
+    -fx-border-width: 0 0 2px 0;
+    -fx-padding: 5px;
+}
+
+.menu-bar .label {
+    -fx-text-fill: #e0e0e0;
+    -fx-font-weight: bold;
+}
+
+/* Όταν ο χρήστης περνάει το ποντίκι πάνω από τις 5 επιλογές */
+.menu-bar .menu:hover, .menu-bar .menu:showing {
+    -fx-background-color: #4b5320;
+}
+
+/* Τα αναπτυσσόμενα μενού (Dropdowns) */
+.context-menu {
+    -fx-background-color: #1e1e1e;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 1px;
+}
+
+.menu-item:hover, .menu-item:focused {
+    -fx-background-color: #4b5320;
+}
+
+.menu-item .label {
+    -fx-text-fill: white;
+}

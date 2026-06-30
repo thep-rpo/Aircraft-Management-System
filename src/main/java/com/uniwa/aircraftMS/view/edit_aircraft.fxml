@@ -21,14 +21,13 @@
     <TextField fx:id="txtSerialNumber" disable="true" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
 
     <Label text="Μοντέλο:" GridPane.columnIndex="0" GridPane.rowIndex="1"/>
-    <ComboBox fx:id="cmbModel" GridPane.columnIndex="1" GridPane.rowIndex="1" prefWidth="250.0"/>
+    <ComboBox fx:id="cmbModel" disable="true" GridPane.columnIndex="1" GridPane.rowIndex="1" prefWidth="250.0"/>
 
     <Label text="Κατάσταση:" GridPane.columnIndex="0" GridPane.rowIndex="2"/>
     <ComboBox fx:id="cmbStatus" GridPane.columnIndex="1" GridPane.rowIndex="2">
         <items>
             <FXCollections fx:factory="observableArrayList">
                 <String fx:value="Flight Ready"/>
-                <String fx:value="On Mission"/>
                 <String fx:value="Maintenance"/>
             </FXCollections>
         </items>
