@@ -29,4 +29,8 @@ public class AircraftService {
     public boolean deleteAircraft(String serialNumber) {
         return aircraftDAO.delete(serialNumber);
     }
+
+    public boolean isSerialNumberTaken(String serialNumber) {
+        return aircraftDAO.isSerialNumberTaken(serialNumber);
+    }
 }

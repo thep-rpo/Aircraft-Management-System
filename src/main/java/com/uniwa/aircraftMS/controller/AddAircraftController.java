@@ -45,11 +45,26 @@ public class AddAircraftController {
 
     @FXML
     private void handleSave() {
+        // Διαβάζουμε τι έγραψε ο χρήστης και αφαιρούμε τυχόν κενά στην αρχή/τέλος
+        String inputSerial = txtSerialNumber.getText().trim();
+
+        // Έλεγχος 1: Είναι κενό;
+        if (inputSerial.isEmpty()) {
+            showAlert("Σφάλμα", "Το Serial Number δεν μπορεί να είναι κενό.");
+            return; // Σταματάει τη διαδικασία εδώ
+        }
+
+        // Έλεγχος 2: Υπάρχει ήδη;
+        if (aircraftService.isSerialNumberTaken(inputSerial)) {
+            showAlert("Διπλότυπο Αεροσκάφος", "Το Serial Number '" + inputSerial + "' υπάρχει ήδη στον στόλο! Παρακαλώ εισάγετε ένα μοναδικό S/N.");
+            return; // Σταματάει τη διαδικασία εδώ
+        }
+
+        // Αν πέρασε τους ελέγχους, προχωράμε στην κανονική αποθήκευση
         try {
             Aircraft aircraft = new Aircraft();
-            aircraft.setSerialNumber(txtSerialNumber.getText());
+            aircraft.setSerialNumber(inputSerial);
 
-            // Παίρνουμε το κείμενο που διάλεξε ο χρήστης και βρίσκουμε το ID του από το Map
             String selectedModelName = cmbModel.getValue();
             int realModelId = modelMap.get(selectedModelName);
             aircraft.setModelId(realModelId);
@@ -64,10 +79,19 @@ public class AddAircraftController {
                 closeStage();
             }
         } catch (NumberFormatException e) {
-            System.out.println("Σφάλμα: Ελέγξτε τη μορφή των αριθμητικών πεδίων.");
+            showAlert("Σφάλμα Μορφής", "Ελέγξτε τη μορφή των αριθμητικών πεδίων (Ώρες και Όριο).");
         } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
+            showAlert("Σφάλμα", e.getMessage());
         }
+    }
+
+    // Βοηθητική μέθοδος για να εμφανίζουμε μηνύματα σφάλματος εύκολα
+    private void showAlert(String title, String message) {
+        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
     @FXML

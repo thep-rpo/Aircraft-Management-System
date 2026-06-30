@@ -6,33 +6,58 @@ import javafx.fxml.FXML;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.stage.Stage;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 
 import com.uniwa.aircraftMS.service.AircraftService;
 import com.uniwa.aircraftMS.model.Aircraft;
-import javafx.stage.Stage;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
 
 public class AircraftsController {
 
     @FXML private TableView<Aircraft> aircraftTable;
     @FXML private TableColumn<Aircraft, String> colSerialNumber;
-    @FXML private TableColumn<Aircraft, Integer> colModelId;
+    @FXML private TableColumn<Aircraft, String> colModelId; // Προσοχή: Ο τύπος άλλαξε σε String
     @FXML private TableColumn<Aircraft, String> colStatus;
     @FXML private TableColumn<Aircraft, BigDecimal> colFlightHours;
 
-    // Χρησιμοποιούμε το Service, όχι απευθείας το DAO
     private AircraftService aircraftService = new AircraftService();
+
+    // Το ανάποδο λεξικό: θα δέχεται ID (Integer) και θα βγάζει Όνομα (String)
+    private Map<Integer, String> reverseModelMap = new HashMap<>();
 
     @FXML
     public void initialize() {
-        // Τα strings εδώ πρέπει να είναι ΟΛΟΙΔΙΑ με τα ονόματα των μεταβλητών στο Aircraft.java
+        // Αντλούμε το κανονικό λεξικό (Όνομα -> ID) και το αντιστρέφουμε
+        Map<String, Integer> normalMap = aircraftService.getAircraftModelsMap();
+        for (Map.Entry<String, Integer> entry : normalMap.entrySet()) {
+            reverseModelMap.put(entry.getValue(), entry.getKey());
+        }
+
         colSerialNumber.setCellValueFactory(new PropertyValueFactory<>("serialNumber"));
-        colModelId.setCellValueFactory(new PropertyValueFactory<>("modelId"));
+
+        // Το "έξυπνο" κόλπο: Αντί να διαβάζει το νούμερο, ψάχνει το όνομα στο λεξικό
+        colModelId.setCellValueFactory(cellData -> {
+            int id = cellData.getValue().getModelId();
+            String name = reverseModelMap.getOrDefault(id, "Άγνωστο Μοντέλο (" + id + ")");
+            return new SimpleStringProperty(name);
+        });
+
         colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
         colFlightHours.setCellValueFactory(new PropertyValueFactory<>("flightHours"));
 
         loadData();
+    }
+
+    private void loadData() {
+        ObservableList<Aircraft> aircraftList = FXCollections.observableArrayList(aircraftService.getAllAircrafts());
+        aircraftTable.setItems(aircraftList);
     }
 
     @FXML
@@ -51,17 +76,11 @@ public class AircraftsController {
             dialogStage.showAndWait();
 
             if (controller.isSaveClicked()) {
-                loadData(); // Ανανέωση του πίνακα αν έγινε αποθήκευση
+                loadData();
             }
         } catch (java.io.IOException e) {
             e.printStackTrace();
         }
-    }
-
-    private void loadData() {
-        // Αντλούμε τα δεδομένα μέσω του Service
-        ObservableList<Aircraft> aircraftList = FXCollections.observableArrayList(aircraftService.getAllAircrafts());
-        aircraftTable.setItems(aircraftList);
     }
 
     @FXML
@@ -69,20 +88,18 @@ public class AircraftsController {
         Aircraft selectedAircraft = aircraftTable.getSelectionModel().getSelectedItem();
 
         if (selectedAircraft != null) {
-            // Παραθυράκι επιβεβαίωσης
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION);
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
             alert.setTitle("Επιβεβαίωση Διαγραφής");
             alert.setHeaderText("Πρόκειται να διαγράψετε ένα αεροσκάφος.");
             alert.setContentText("Είστε σίγουροι ότι θέλετε να διαγράψετε το S/N: " + selectedAircraft.getSerialNumber() + ";");
 
-            java.util.Optional<javafx.scene.control.ButtonType> result = alert.showAndWait();
-            if (result.isPresent() && result.get() == javafx.scene.control.ButtonType.OK) {
+            Optional<ButtonType> result = alert.showAndWait();
+            if (result.isPresent() && result.get() == ButtonType.OK) {
                 aircraftService.deleteAircraft(selectedAircraft.getSerialNumber());
-                loadData(); // Ανανέωση του πίνακα
+                loadData();
             }
         } else {
-            // Προειδοποίηση αν ο χρήστης πάτησε διαγραφή χωρίς να επιλέξει γραμμή
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
+            Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Καμία Επιλογή");
             alert.setHeaderText(null);
             alert.setContentText("Παρακαλώ επιλέξτε ένα αεροσκάφος από τον πίνακα πρώτα.");
@@ -100,9 +117,9 @@ public class AircraftsController {
                 javafx.scene.Parent root = loader.load();
 
                 EditAircraftController controller = loader.getController();
-                controller.setAircraft(selectedAircraft); // Περνάμε τα δεδομένα στη φόρμα
+                controller.setAircraft(selectedAircraft);
 
-                javafx.stage.Stage dialogStage = new javafx.stage.Stage();
+                Stage dialogStage = new Stage();
                 dialogStage.setTitle("Επεξεργασία Αεροσκάφους");
                 dialogStage.initModality(javafx.stage.Modality.WINDOW_MODAL);
                 dialogStage.initOwner(aircraftTable.getScene().getWindow());
@@ -111,17 +128,19 @@ public class AircraftsController {
                 dialogStage.showAndWait();
 
                 if (controller.isUpdateClicked()) {
-                    loadData(); // Ανανέωση του πίνακα αν αποθηκεύτηκαν οι αλλαγές
+                    loadData();
                 }
             } catch (java.io.IOException e) {
                 e.printStackTrace();
             }
         } else {
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
+            Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Καμία Επιλογή");
             alert.setHeaderText(null);
             alert.setContentText("Παρακαλώ επιλέξτε ένα αεροσκάφος από τον πίνακα πρώτα.");
             alert.showAndWait();
         }
     }
+
+
 }

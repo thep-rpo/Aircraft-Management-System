@@ -24,7 +24,7 @@
     <TableView fx:id="aircraftTable" VBox.vgrow="ALWAYS">
         <columns>
             <TableColumn fx:id="colSerialNumber" prefWidth="150.0" text="Serial Number" />
-            <TableColumn fx:id="colModelId" prefWidth="100.0" text="Model ID" />
+            <TableColumn fx:id="colModelId" prefWidth="220.0" text="Όνομα Μοντέλου" />
             <TableColumn fx:id="colStatus" prefWidth="150.0" text="Κατάσταση" />
             <TableColumn fx:id="colFlightHours" prefWidth="100.0" text="Ώρες Πτήσης" />
         </columns>

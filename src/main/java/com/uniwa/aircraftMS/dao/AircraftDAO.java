@@ -142,5 +142,19 @@ public class AircraftDAO extends BaseDAO<Aircraft> {
         }
         return map;
     }
+
+    // Ελέγχει αν το Serial Number υπάρχει ήδη στη βάση
+    public boolean isSerialNumberTaken(String serialNumber) {
+        String sql = "SELECT 1 FROM aircraft WHERE Serial_Number = ?";
+        try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, serialNumber);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next(); // Επιστρέφει true αν βρει έστω και μία εγγραφή
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
 }
 
