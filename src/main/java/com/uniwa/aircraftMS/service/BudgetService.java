@@ -11,7 +11,6 @@ import com.uniwa.aircraftMS.utils.SessionManager;
 public class BudgetService {
     private final BudgetDAO budgetDAO = new BudgetDAO();
 
-    
     public List<Budget> getAllBudgets() {
         return budgetDAO.findAll();
     }

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="10"
+      xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.uniwa.aircraftMS.controller.DeliveryDialogController">
+
+    <padding>
+        <Insets top="15" right="15" bottom="15" left="15"/>
+    </padding>
+
+    <Label text="Προγραμματισμένες Παραδόσεις"/>
+
+	<TableView fx:id="deliveryTable"
+               editable="false"
+               prefHeight="250">
+
+        <columns>
+
+            <TableColumn fx:id="colDate"
+                         text="Ημερομηνία"/>
+
+            <TableColumn fx:id="colExpected"
+                         text="Προγραμματισμένη"/>
+
+            <TableColumn fx:id="colDelivered"
+                         text="Παραδοθείσα"/>
+
+        </columns>
+
+    </TableView>
+	
+	<HBox spacing="10">
+
+		<Label text="Παραδοθείσα Ποσότητα:"/>
+
+		<TextField fx:id="txtDeliveredQuantity"
+				   promptText="π.χ. 2"/>
+
+		<Button fx:id="btnSave"
+				text="Καταχώρηση"
+				onAction="#handleSaveDelivery"/>
+
+	</HBox>
+
+    <Button fx:id="btnSave"
+            text="Καταχώρηση Παράδοσης"/>
+
+</VBox>

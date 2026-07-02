@@ -2,7 +2,8 @@ package com.uniwa.aircraftMS.utils;
 
 public class AccessManager {
 
-    public static boolean hasPermission(String role, boolean isRoleAdmin, String permission) {
+    public static boolean hasPermission(String role, boolean isRoleAdmin, String permission) 
+    {
         
         if ("Administrator".equals(role)) {
             return true;

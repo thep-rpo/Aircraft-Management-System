@@ -15,7 +15,6 @@ import java.io.IOException;
 
 public class MainMenuController {
 
-	
     @FXML private StackPane contentArea;
     @FXML private MenuBar menuBar;
     @FXML private Label lblStatus;

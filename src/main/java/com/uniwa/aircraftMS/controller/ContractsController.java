@@ -31,6 +31,8 @@ import java.time.LocalDate;
 import javafx.scene.control.Label;
 import com.uniwa.aircraftMS.dto.ContractEditDTO;
 
+import java.io.IOException;
+
 public class ContractsController {
 
     // FXML Πεδία που αντιστοιχούν στο Scene Builder
@@ -599,6 +601,57 @@ public class ContractsController {
 
             alert.showAndWait();
         }
+    }
+    
+    @FXML
+    private void handleDeliverContract() {
+
+    	ContractTableDTO selected =
+    	        contractsTable.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Επιλέξτε μία σύμβαση.");
+
+            return;
+        }
+
+        try {
+
+            FXMLLoader loader =
+                    new FXMLLoader(
+                            getClass().getResource(
+                                    "/com/uniwa/aircraftMS/view/deliveryDialog.fxml"));
+
+            Parent root = loader.load();
+
+            DeliveryDialogController controller =
+                    loader.getController();
+
+            controller.setContractId(selected.getContractId());
+
+            Stage stage = new Stage();
+
+            stage.setTitle("Καταχώρηση Παράδοσης");
+
+            stage.setScene(new Scene(root));
+
+            stage.showAndWait();
+
+        }
+
+        catch (IOException e) {
+
+            e.printStackTrace();
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Αδυναμία φόρτωσης του παραθύρου.");
+
+        }
+
     }
     
     private void clearFields() {

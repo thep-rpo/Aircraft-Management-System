@@ -156,5 +156,27 @@ public class AircraftDAO extends BaseDAO<Aircraft> {
         }
         return false;
     }
-}
+    
+    public boolean insert(
+            Connection conn,
+            Aircraft aircraft)
+            throws SQLException {
 
+        String sql =
+                "INSERT INTO aircraft " +
+                "(Serial_Number, Model_ID, Status, Flight_Hours, Next_Service_Threshold) " +
+                "VALUES (?, ?, ?, ?, ?)";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setString(1, aircraft.getSerialNumber());
+            stmt.setInt(2, aircraft.getModelId());
+            stmt.setString(3, aircraft.getStatus());
+            stmt.setBigDecimal(4, aircraft.getFlightHours());
+            stmt.setDouble(5, aircraft.getNextServiceThreshold());
+
+            return stmt.executeUpdate() > 0;
+        }
+    }
+}
