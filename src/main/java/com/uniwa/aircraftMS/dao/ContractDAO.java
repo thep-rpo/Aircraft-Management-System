@@ -715,4 +715,143 @@ public class ContractDAO extends BaseDAO<Contract> {
             stmt.executeUpdate();
         }
     }
+    
+    public boolean registerDelivery(
+            Connection conn,
+            int deliveryId,
+            int deliveredNow)
+            throws SQLException {
+
+        String sql =
+                "UPDATE contract_deliveries " +
+                "SET Quantity_Delivered = Quantity_Delivered + ? " +
+                "WHERE Delivery_ID = ? " +
+                "AND Quantity_Delivered + ? <= Quantity_Expected";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, deliveredNow);
+            stmt.setInt(2, deliveryId);
+            stmt.setInt(3, deliveredNow);
+
+            return stmt.executeUpdate() == 1;
+        }
+    }
+
+    public boolean isContractFullyDelivered(
+            Connection conn,
+            int contractId)
+            throws SQLException {
+
+        String sql =
+                "SELECT COALESCE(SUM(Quantity_Expected), 0) AS total_expected, " +
+                "       COALESCE(SUM(Quantity_Delivered), 0) AS total_delivered " +
+                "FROM contract_deliveries " +
+                "WHERE Contract_ID = ?";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (!rs.next()) {
+                    return false;
+                }
+
+                return rs.getInt("total_expected")
+                        == rs.getInt("total_delivered");
+            }
+        }
+    }
+
+    public boolean updateContractStatus(
+            Connection conn,
+            int contractId,
+            String status)
+            throws SQLException {
+
+        String sql =
+                "UPDATE contracts " +
+                "SET Status = ? " +
+                "WHERE Contract_ID = ?";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setString(1, status);
+            stmt.setInt(2, contractId);
+
+            return stmt.executeUpdate() == 1;
+        }
+    }
+    
+    public List<DeliveryScheduleDTO> getDeliveriesByContract(int contractId)
+            throws SQLException {
+
+        List<DeliveryScheduleDTO> deliveries = new ArrayList<>();
+
+        String sql =
+                "SELECT Delivery_ID, Delivery_Date, " +
+                "Quantity_Expected, Quantity_Delivered " +
+                "FROM contract_deliveries " +
+                "WHERE Contract_ID = ? " +
+                "ORDER BY Delivery_Date";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                while (rs.next()) {
+
+                    deliveries.add(
+
+                            new DeliveryScheduleDTO(
+
+                                    rs.getInt("Delivery_ID"),
+
+                                    rs.getDate("Delivery_Date").toLocalDate(),
+
+                                    rs.getInt("Quantity_Expected"),
+
+                                    rs.getInt("Quantity_Delivered")
+
+                            )
+
+                    );
+
+                }
+
+            }
+
+        }
+
+        return deliveries;
+    }
+    
+    public boolean updateStatus(
+            Connection conn,
+            int contractId,
+            String status)
+            throws SQLException {
+
+        String sql =
+                "UPDATE contract " +
+                "SET Status = ? " +
+                "WHERE Contract_ID = ?";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setString(1, status);
+            stmt.setInt(2, contractId);
+
+            return stmt.executeUpdate() > 0;
+        }
+    }
 }
