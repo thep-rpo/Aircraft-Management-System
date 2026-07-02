@@ -6,9 +6,18 @@ import com.uniwa.aircraftMS.model.Contract;
 import com.uniwa.aircraftMS.service.ContractService;
 import com.uniwa.aircraftMS.dto.AircraftModelDTO;
 import com.uniwa.aircraftMS.dto.DeliveryScheduleDTO;
+import com.uniwa.aircraftMS.dto.ContractTableDTO;
+import com.uniwa.aircraftMS.dto.ContractDetailsDTO;
 import com.uniwa.aircraftMS.utils.AlertWrapper;
 import com.uniwa.aircraftMS.utils.SessionManager; // Για να ξέρουμε ποιος χρήστης είναι συνδεδεμένος
+
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.scene.control.Alert;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ComboBox;
@@ -20,6 +29,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import java.time.LocalDate;
 import javafx.scene.control.Label;
+import com.uniwa.aircraftMS.dto.ContractEditDTO;
 
 public class ContractsController {
 
@@ -34,6 +44,13 @@ public class ContractsController {
     @FXML private TableColumn<DeliveryScheduleDTO, LocalDate> colDeliveryDate;
     @FXML private TableColumn<DeliveryScheduleDTO, Integer> colDeliveryQuantity;
     @FXML private Label lblRemainingBudget;
+    
+    @FXML private TableView<ContractTableDTO> contractsTable;
+    @FXML private TableColumn<ContractTableDTO, Integer> colContractId;
+    @FXML private TableColumn<ContractTableDTO, String> colModel;
+    @FXML private TableColumn<ContractTableDTO, Integer> colQuantity;
+    @FXML private TableColumn<ContractTableDTO, Long> colTotalCost;
+    @FXML private TableColumn<ContractTableDTO, String> colStatus;
     
     private long remainingBudget = 0;
     private ContractService contractService;
@@ -81,6 +98,33 @@ public class ContractsController {
         deliveryTable.setItems(deliveries);
         
         loadRemainingBudget();
+        
+        initializeContractsTable();
+        loadContracts();
+    }
+    
+    private void initializeContractsTable() {
+
+        colContractId.setCellValueFactory(new PropertyValueFactory<>("contractId"));
+        colModel.setCellValueFactory(new PropertyValueFactory<>("modelName"));
+        colQuantity.setCellValueFactory(new PropertyValueFactory<>("quantity"));
+        colTotalCost.setCellValueFactory(new PropertyValueFactory<>("totalCost"));
+        colStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
+
+    }
+    
+    private void loadContracts() {
+
+        contractsTable.setItems(
+
+                FXCollections.observableArrayList(
+
+                        contractService.getAllContractsForTable()
+
+                )
+
+        );
+
     }
     
     private void recalculateTotalCost() {
@@ -183,6 +227,7 @@ public class ContractsController {
                     AlertWrapper.showSuccess("Επιτυχία", "Η σύμβαση καταχωρήθηκε και το κονδύλι ενημερώθηκε!");
                     clearFields();
                     loadRemainingBudget();
+                    loadContracts();
                     break;
                 case "INSUFFICIENT_FUNDS":
                     // Το περίγραμμα γίνεται κόκκινο όπως ζητάει το SRS (περίπτωση E1)
@@ -388,6 +433,171 @@ public class ContractsController {
 
             txtTotalCost.setStyle(null);
 
+        }
+    }
+    
+    @FXML
+    private void handleViewContract() {
+
+        ContractTableDTO selectedContract =
+                contractsTable.getSelectionModel().getSelectedItem();
+
+        if (selectedContract == null) {
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Παρακαλώ επιλέξτε μία σύμβαση.");
+
+            return;
+        }
+
+        try {
+
+            ContractDetailsDTO contractDetails =
+                    contractService.getContractDetails(
+                            selectedContract.getContractId());
+
+            if (contractDetails == null) {
+
+                AlertWrapper.showError(
+                        "Σφάλμα",
+                        "Δεν βρέθηκαν στοιχεία για τη σύμβαση.");
+
+                return;
+            }
+
+            FXMLLoader loader =
+                    new FXMLLoader(
+                            getClass().getResource(
+                                    "/com/uniwa/aircraftMS/view/contract_details.fxml"));
+
+            Parent root = loader.load();
+
+            ContractDetailsController controller =
+                    loader.getController();
+
+            controller.setContractDetails(contractDetails);
+
+            Stage stage = new Stage();
+
+            stage.setTitle("Προβολή Σύμβασης");
+
+            stage.initModality(Modality.APPLICATION_MODAL);
+
+            stage.setScene(new Scene(root));
+
+            stage.setResizable(false);
+
+            stage.showAndWait();
+
+        }
+        catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            AlertWrapper.showError(
+                    "Σφάλμα",
+                    "Αδυναμία φόρτωσης των στοιχείων της σύμβασης.");
+        }
+    }
+    
+    @FXML
+    private void handleModifyContract() {
+
+    	ContractTableDTO selectedContract =
+                contractsTable.getSelectionModel()
+                              .getSelectedItem();
+
+        if (selectedContract == null) {
+
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("No Selection");
+            alert.setHeaderText(null);
+            alert.setContentText(
+                    "Please select a contract.");
+
+            alert.showAndWait();
+
+            return;
+        }
+    	
+    	if (!selectedContract.getStatus()
+    	        .equals("ΕΝΕΡΓΗ - ΠΡΟΣ ΠΑΡΑΔΟΣΗ")) {
+
+    	    AlertWrapper.showError(
+    	            "Μη επιτρεπτή τροποποίηση",
+    	            "Μόνο ενεργές συμβάσεις μπορούν να τροποποιηθούν.");
+
+    	    return;
+    	}
+    	
+    	if (contractService.hasDeliveredAircrafts(
+    	        selectedContract.getContractId())) {
+
+    	    AlertWrapper.showError(
+    	            "Μη επιτρεπτή τροποποίηση",
+    	            "Η τροποποίηση δεν επιτρέπεται επειδή έχει πραγματοποιηθεί τουλάχιστον μία παράδοση.");
+
+    	    return;
+    	}
+        
+        if (contractService.contractHasDeliveries(
+                selectedContract.getContractId())) {
+
+            AlertWrapper.showError(
+                    "Μη επιτρεπτή τροποποίηση",
+                    "Η σύμβαση δεν μπορεί να τροποποιηθεί γιατί έχουν ήδη καταχωρηθεί παραδόσεις.");
+
+            return;
+        }
+
+        try {
+
+            ContractEditDTO contract =
+                    contractService.getContractForEdit(
+                            selectedContract.getContractId());
+
+            FXMLLoader loader =
+                    new FXMLLoader(
+                            getClass().getResource(
+                                    "/com/uniwa/aircraftMS/view/modify_contract.fxml"));
+
+            Parent root = loader.load();
+
+            ModifyContractController controller =
+                    loader.getController();
+
+            controller.setContractData(contract);
+
+            Stage stage = new Stage();
+
+            stage.setTitle(
+                    "Modify Contract #" +
+                    contract.getContractId());
+
+            stage.setScene(
+                    new Scene(root));
+
+            stage.showAndWait();
+
+            loadContracts();
+
+        }
+        catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            Alert alert =
+                    new Alert(Alert.AlertType.ERROR);
+
+            alert.setTitle("Error");
+
+            alert.setHeaderText(null);
+
+            alert.setContentText(
+                    "Unable to open contract.");
+
+            alert.showAndWait();
         }
     }
     

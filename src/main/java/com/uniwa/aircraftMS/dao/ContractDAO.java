@@ -6,7 +6,10 @@ import java.util.List;
 import com.uniwa.aircraftMS.model.Contract;
 import com.uniwa.aircraftMS.dto.AircraftModelDTO;
 import com.uniwa.aircraftMS.dto.ContractTableDTO;
+import com.uniwa.aircraftMS.dto.ContractDetailsDTO;
 import com.uniwa.aircraftMS.dto.DeliveryScheduleDTO;
+import com.uniwa.aircraftMS.dto.ContractUpdateDTO;
+import com.uniwa.aircraftMS.dto.ContractEditDTO;
 import java.math.BigDecimal;
 
 public class ContractDAO extends BaseDAO<Contract> {
@@ -22,6 +25,9 @@ public class ContractDAO extends BaseDAO<Contract> {
         } catch (SQLException e) { e.printStackTrace(); return false; }
     }
     
+    public Connection openConnection() throws SQLException {
+        return getConnection();
+    }
     
     public int insertAndReturnId(Connection conn, Contract c)
             throws SQLException {
@@ -102,23 +108,128 @@ public class ContractDAO extends BaseDAO<Contract> {
 
     @Override
     public boolean update(Contract c) {
-        String sql = "UPDATE contracts SET Status = ? WHERE Contract_ID = ?";
-        try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, c.getStatus());
-            stmt.setInt(2, c.getContractId());
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) { e.printStackTrace(); return false; }
-    }
 
-    @Override public boolean delete(Object id) { return false; }
-    @Override public Contract findById(Object id) { return null; }
-    @Override public List<Contract> findAll() { return new ArrayList<>(); }
+        String sql =
+            "UPDATE contracts " +
+            "SET Model_ID = ?, " +
+            "    Quantity = ?, " +
+            "    Total_Cost = ?, " +
+            "    Status = ? " +
+            "WHERE Contract_ID = ?";
+
+        try (
+            Connection conn = getConnection();
+            PreparedStatement stmt =
+                    conn.prepareStatement(sql)
+        ) {
+
+            stmt.setInt(
+                    1,
+                    c.getModelId());
+
+            stmt.setInt(
+                    2,
+                    c.getQuantity());
+
+            stmt.setLong(
+                    3,
+                    c.getTotalCost());
+
+            stmt.setString(
+                    4,
+                    c.getStatus());
+
+            stmt.setInt(
+                    5,
+                    c.getContractId());
+
+            return stmt.executeUpdate() > 0;
+
+        }
+        catch (SQLException ex) {
+
+            ex.printStackTrace();
+
+            return false;
+        }
+    }
     
-    public boolean checkIfContractHasDeliveries(int contractId) throws SQLException {
+    public boolean update(Connection conn, Contract c) {
+
+        String sql =
+            "UPDATE contracts " +
+            "SET Model_ID = ?, " +
+            "    Quantity = ?, " +
+            "    Total_Cost = ?, " +
+            "    Status = ? " +
+            "WHERE Contract_ID = ?";
+
+        try (
+            PreparedStatement stmt =
+                    conn.prepareStatement(sql)
+        ) {
+
+            stmt.setInt(
+                    1,
+                    c.getModelId());
+
+            stmt.setInt(
+                    2,
+                    c.getQuantity());
+
+            stmt.setLong(
+                    3,
+                    c.getTotalCost());
+
+            stmt.setString(
+                    4,
+                    c.getStatus());
+
+            stmt.setInt(
+                    5,
+                    c.getContractId());
+
+            return stmt.executeUpdate() > 0;
+
+        }
+        catch (SQLException ex) {
+
+            ex.printStackTrace();
+
+            return false;
+        }
+    }
+    
+    /*public boolean checkIfContractHasDeliveries(int contractId) throws SQLException {
         String sql = "SELECT 1 FROM contract_deliveries WHERE Contract_ID = ? AND Quantity_Delivered > 0 LIMIT 1";
         try (Connection conn = getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, contractId);
             try (ResultSet rs = stmt.executeQuery()) { return rs.next(); }
+        }
+    }*/
+    
+    public boolean checkIfContractHasDeliveries(
+            Connection conn,
+            int contractId)
+            throws SQLException {
+
+        String sql =
+                "SELECT 1 " +
+                "FROM contract_deliveries " +
+                "WHERE Contract_ID = ? " +
+                "AND Quantity_Delivered > 0 " +
+                "LIMIT 1";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                return rs.next();
+
+            }
         }
     }
     
@@ -135,6 +246,48 @@ public class ContractDAO extends BaseDAO<Contract> {
             }
         }
         return list;
+    }
+    
+    public ContractDetailsDTO findDetailsById(int contractId)
+            throws SQLException {
+
+        String sql =
+                "SELECT c.Contract_ID, " +
+                "       m.Manufacturer, " +
+                "       m.Name AS Model_Name, " +
+                "       c.Quantity, " +
+                "       c.Total_Cost, " +
+                "       c.Status " +
+                "FROM contracts c " +
+                "JOIN aircraft_models m " +
+                "ON c.Model_ID = m.Model_ID " +
+                "WHERE c.Contract_ID = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+
+                    return new ContractDetailsDTO(
+                            rs.getInt("Contract_ID"),
+                            rs.getString("Manufacturer"),
+                            rs.getString("Model_Name"),
+                            rs.getInt("Quantity"),
+                            rs.getLong("Total_Cost"),
+                            rs.getString("Status")
+                    );
+
+                }
+
+            }
+
+        }
+
+        return null;
     }
     
     /**
@@ -228,7 +381,338 @@ public class ContractDAO extends BaseDAO<Contract> {
         return BigDecimal.ZERO;
     }
     
-    public Connection openConnection() throws SQLException {
-        return getConnection();
+    public ContractEditDTO findContractForEdit(int contractId)
+            throws SQLException {
+
+        String sql =
+                "SELECT c.Contract_ID, " +
+                "       c.Model_ID, " +
+                "       m.Manufacturer, " +
+                "       m.Name, " +
+                "       c.Quantity, " +
+                "       c.Total_Cost, " +
+                "       c.Status " +
+                "FROM contracts c " +
+                "JOIN aircraft_models m " +
+                "ON c.Model_ID = m.Model_ID " +
+                "WHERE c.Contract_ID = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+
+                    return new ContractEditDTO(
+                            rs.getInt("Contract_ID"),
+                            rs.getInt("Model_ID"),
+                            rs.getString("Manufacturer"),
+                            rs.getString("Name"),
+                            rs.getInt("Quantity"),
+                            rs.getLong("Total_Cost"),
+                            rs.getString("Status")
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+    
+    @Override
+    public boolean delete(Object id) {
+
+        String sql =
+                "DELETE FROM contracts " +
+                "WHERE Contract_ID = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, (Integer) id);
+
+            return stmt.executeUpdate() > 0;
+        }
+        catch (SQLException ex) {
+
+            ex.printStackTrace();
+
+            return false;
+        }
+    }
+
+    @Override
+    public Contract findById(Object id) {
+
+        String sql =
+                "SELECT * " +
+                "FROM contracts " +
+                "WHERE Contract_ID = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, (Integer) id);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Contract contract =
+                            new Contract();
+
+                    contract.setContractId(
+                            rs.getInt("Contract_ID"));
+
+                    contract.setModelId(
+                            rs.getInt("Model_ID"));
+
+                    contract.setQuantity(
+                            rs.getInt("Quantity"));
+
+                    contract.setTotalCost(
+                            rs.getLong("Total_Cost"));
+
+                    contract.setStatus(
+                            rs.getString("Status"));
+
+                    contract.setSettlementAmount(
+                            rs.getLong("Settlement_Amount"));
+
+                    return contract;
+                }
+            }
+        }
+        catch (SQLException ex) {
+
+            ex.printStackTrace();
+        }
+
+        return null;
+    }
+
+    @Override
+    public List<Contract> findAll() {
+
+        List<Contract> contracts =
+                new ArrayList<>();
+
+        String sql =
+                "SELECT * FROM contracts";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt =
+                     conn.prepareStatement(sql);
+             ResultSet rs =
+                     stmt.executeQuery()) {
+
+            while (rs.next()) {
+
+                Contract contract =
+                        new Contract();
+
+                contract.setContractId(
+                        rs.getInt("Contract_ID"));
+
+                contract.setModelId(
+                        rs.getInt("Model_ID"));
+
+                contract.setQuantity(
+                        rs.getInt("Quantity"));
+
+                contract.setTotalCost(
+                        rs.getLong("Total_Cost"));
+
+                contract.setStatus(
+                        rs.getString("Status"));
+
+                contract.setSettlementAmount(
+                        rs.getLong("Settlement_Amount"));
+
+                contracts.add(contract);
+            }
+        }
+        catch (SQLException ex) {
+
+            ex.printStackTrace();
+        }
+
+        return contracts;
+    }
+    
+    public boolean updateContract(
+            ContractUpdateDTO dto)
+            throws SQLException {
+
+        String sql =
+                "UPDATE contracts " +
+                "SET Model_ID = ?, " +
+                "    Quantity = ?, " +
+                "    Total_Cost = ? " +
+                "WHERE Contract_ID = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, dto.getModelId());
+
+            stmt.setInt(2, dto.getQuantity());
+
+            stmt.setLong(3, dto.getTotalCost());
+
+            stmt.setInt(4, dto.getContractId());
+
+            return stmt.executeUpdate() > 0;
+        }
+    }
+    
+    public List<DeliveryScheduleDTO> getContractDeliveries(
+            int contractId)
+            throws SQLException {
+
+        List<DeliveryScheduleDTO> deliveries =
+                new ArrayList<>();
+
+        String sql =
+                "SELECT Delivery_Date, " +
+                "       Quantity_Expected " +
+                "FROM contract_deliveries " +
+                "WHERE Contract_ID = ? " +
+                "ORDER BY Delivery_Date";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                while (rs.next()) {
+
+                    deliveries.add(
+
+                            new DeliveryScheduleDTO(
+
+                                    rs.getDate(
+                                            "Delivery_Date")
+                                      .toLocalDate(),
+
+                                    rs.getInt(
+                                            "Quantity_Expected")
+
+                            )
+
+                    );
+
+                }
+
+            }
+
+        }
+
+        return deliveries;
+    }
+           
+    
+    public List<DeliveryScheduleDTO> getDeliveriesForContract(
+            int contractId)
+            throws SQLException {
+
+        List<DeliveryScheduleDTO> deliveries =
+                new ArrayList<>();
+
+        String sql =
+                "SELECT Delivery_ID, " +
+                "       Delivery_Date, " +
+                "       Quantity_Expected, " +
+                "       Quantity_Delivered " +
+                "FROM contract_deliveries " +
+                "WHERE Contract_ID = ? " +
+                "ORDER BY Delivery_Date";
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                while (rs.next()) {
+
+                    deliveries.add(
+
+                            new DeliveryScheduleDTO(
+                                    rs.getInt("Delivery_ID"),
+                                    rs.getDate("Delivery_Date")
+                                      .toLocalDate(),
+                                    rs.getInt("Quantity_Expected"),
+                                    rs.getInt("Quantity_Delivered")
+                            )
+
+                    );
+
+                }
+
+            }
+
+        }
+
+        return deliveries;
+    }
+    
+    public void deleteFutureDeliveries(
+            Connection conn,
+            int contractId)
+            throws SQLException {
+
+        String sql =
+                "DELETE FROM contract_deliveries " +
+                "WHERE Contract_ID = ? " +
+                "AND Quantity_Delivered = 0";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            stmt.executeUpdate();
+        }
+    }
+    
+    public void insertDelivery(
+            Connection conn,
+            int contractId,
+            DeliveryScheduleDTO delivery)
+            throws SQLException {
+
+        String sql =
+                "INSERT INTO contract_deliveries " +
+                "(Contract_ID, Delivery_Date, Quantity_Expected, Quantity_Delivered) " +
+                "VALUES (?, ?, ?, 0)";
+
+        try (PreparedStatement stmt =
+                     conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, contractId);
+
+            stmt.setDate(
+                    2,
+                    Date.valueOf(
+                            delivery.getDeliveryDate()));
+
+            stmt.setInt(
+                    3,
+                    delivery.getQuantity());
+
+            stmt.executeUpdate();
+        }
     }
 }

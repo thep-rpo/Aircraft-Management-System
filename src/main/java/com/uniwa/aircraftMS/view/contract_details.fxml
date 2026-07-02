@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.uniwa.aircraftMS.controller.ContractDetailsController">
+
+    <center>
+        <GridPane hgap="10" vgap="10">
+            <padding>
+                <Insets top="20" right="20" bottom="20" left="20"/>
+            </padding>
+
+            <Label text="Contract ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+			<Label fx:id="lblContractId" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+			<Label text="Manufacturer:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+			<Label fx:id="lblManufacturer" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+			<Label text="Model:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+			<Label fx:id="lblModelName" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+			<Label text="Quantity:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+			<Label fx:id="lblQuantity" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+			<Label text="Total Cost:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+			<Label fx:id="lblTotalCost" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+			<Label text="Status:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+			<Label fx:id="lblStatus" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+
+        </GridPane>
+    </center>
+
+    <bottom>
+        <HBox alignment="CENTER_RIGHT" spacing="10">
+            <padding>
+                <Insets top="10" right="20" bottom="20" left="20"/>
+            </padding>
+
+			<Button fx:id="btnClose"
+					text="Close"
+					onAction="#handleClose"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
