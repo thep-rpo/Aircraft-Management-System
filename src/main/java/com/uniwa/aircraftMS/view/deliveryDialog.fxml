@@ -6,6 +6,8 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.TextField?>
 
 <VBox spacing="10"
       xmlns="http://javafx.com/javafx/21"
@@ -49,8 +51,5 @@
 				onAction="#handleSaveDelivery"/>
 
 	</HBox>
-
-    <Button fx:id="btnSave"
-            text="Καταχώρηση Παράδοσης"/>
 
 </VBox>

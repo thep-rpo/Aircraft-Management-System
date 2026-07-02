@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import com.uniwa.aircraftMS.dto.DeliveryScheduleDTO;
 
 public class DeliveryDAO extends BaseDAO<Object> {
 
@@ -36,25 +37,24 @@ public class DeliveryDAO extends BaseDAO<Object> {
      * Επιστρέφει την επόμενη προγραμματισμένη παράδοση
      * που δεν έχει ακόμη παραδοθεί.
      */
-    public ResultSet getNextPendingDelivery(
-            Connection conn,
-            int contractId)
-            throws SQLException {
-
-        String sql =
-                "SELECT * " +
-                "FROM contract_deliveries " +
-                "WHERE Contract_ID = ? " +
-                "AND Quantity_Delivered = 0 " +
-                "ORDER BY Delivery_Date ASC " +
-                "LIMIT 1";
-
-        PreparedStatement stmt =
-                conn.prepareStatement(sql);
-
-        stmt.setInt(1, contractId);
-
-        return stmt.executeQuery();
+    public DeliveryScheduleDTO getNextPendingDelivery(Connection conn, int contractId) throws SQLException {
+        String sql = "SELECT * FROM contract_deliveries WHERE Contract_ID = ? " +
+                     "AND Quantity_Delivered = 0 ORDER BY Delivery_Date ASC LIMIT 1";
+        
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, contractId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return new DeliveryScheduleDTO(
+                        rs.getInt("Delivery_ID"),
+                        rs.getDate("Delivery_Date").toLocalDate(),
+                        rs.getInt("Quantity"),
+                        rs.getInt("Quantity_Delivered")
+                    );
+                }
+            }
+        }
+        return null; // Αν δεν βρεθεί εκκρεμής παράδοση
     }
 
     /**

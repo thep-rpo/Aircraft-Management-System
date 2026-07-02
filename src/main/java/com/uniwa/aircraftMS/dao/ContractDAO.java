@@ -495,6 +495,42 @@ public class ContractDAO extends BaseDAO<Contract> {
 
         return null;
     }
+    
+    // Νέα μέθοδος για χρήση αποκλειστικά μέσα σε συναλλαγές (Transactions)
+    public Contract findById(Connection conn, int id) throws SQLException {
+        
+        String sql =
+                "SELECT * " +
+                "FROM contracts " +
+                "WHERE Contract_ID = ?";
+
+        // ΠΡΟΣΟΧΗ: Το conn ΔΕΝ μπαίνει μέσα στην παρένθεση του try()!
+        // Θέλουμε να κλείσει μόνο το PreparedStatement και το ResultSet.
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, id);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Contract contract = new Contract();
+
+                    contract.setContractId(rs.getInt("Contract_ID"));
+                    contract.setModelId(rs.getInt("Model_ID"));
+                    contract.setQuantity(rs.getInt("Quantity"));
+                    contract.setTotalCost(rs.getLong("Total_Cost"));
+                    contract.setStatus(rs.getString("Status"));
+                    contract.setSettlementAmount(rs.getLong("Settlement_Amount"));
+
+                    return contract;
+                }
+            }
+        }
+        // Δεν κάνουμε catch εδώ, αφήνουμε το Exception να πάει στο Service για rollback
+        
+        return null;
+    }
 
     @Override
     public List<Contract> findAll() {
@@ -832,26 +868,5 @@ public class ContractDAO extends BaseDAO<Contract> {
         }
 
         return deliveries;
-    }
-    
-    public boolean updateStatus(
-            Connection conn,
-            int contractId,
-            String status)
-            throws SQLException {
-
-        String sql =
-                "UPDATE contract " +
-                "SET Status = ? " +
-                "WHERE Contract_ID = ?";
-
-        try (PreparedStatement stmt =
-                     conn.prepareStatement(sql)) {
-
-            stmt.setString(1, status);
-            stmt.setInt(2, contractId);
-
-            return stmt.executeUpdate() > 0;
-        }
     }
 }

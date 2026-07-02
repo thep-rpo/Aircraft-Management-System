@@ -4,7 +4,6 @@ import java.sql.*;
 import com.uniwa.aircraftMS.model.Aircraft;
 import com.uniwa.aircraftMS.dao.AircraftDAO;
 import com.uniwa.aircraftMS.dao.ContractDAO;
-import com.uniwa.aircraftMS.dao.DeliveryDAO;
 import com.uniwa.aircraftMS.model.Contract;
 import com.uniwa.aircraftMS.model.Budget;
 import com.uniwa.aircraftMS.dto.ContractTableDTO;
@@ -21,7 +20,6 @@ import java.util.UUID;
 public class ContractService {
     private final ContractDAO contractDAO = new ContractDAO();
     private final BudgetService budgetService = new BudgetService(); // Προσθήκη για τον έλεγχο κονδυλίου
-    private final DeliveryDAO deliveryDAO = new DeliveryDAO();
     private final AircraftDAO aircraftDAO = new AircraftDAO();
 
     /**
@@ -537,7 +535,7 @@ public class ContractService {
             conn = contractDAO.openConnection();
             conn.setAutoCommit(false);
 
-            Contract contract = contractDAO.findById(contractId);
+            Contract contract = contractDAO.findById(conn,contractId);
 
             if (contract == null) {
                 conn.rollback();
@@ -563,6 +561,36 @@ public class ContractService {
             if (!deliveryUpdated) {
                 conn.rollback();
                 return "INVALID_DELIVERY_QUANTITY";
+            }
+
+            // Δημιουργία των νέων αεροσκαφών που μόλις παραδόθηκαν,
+            // μέσα στην ίδια συναλλαγή (transaction).
+            for (int i = 0; i < deliveredNow; i++) {
+
+                Aircraft aircraft = new Aircraft();
+
+                aircraft.setModelId(contract.getModelId());
+
+                aircraft.setStatus("Flight Ready");
+
+                aircraft.setFlightHours(BigDecimal.ZERO);
+
+                aircraft.setNextServiceThreshold(200);
+
+                aircraft.setSerialNumber(
+                        "TMP-" +
+                        UUID.randomUUID()
+                                .toString()
+                                .substring(0, 8)
+                );
+
+                boolean aircraftInserted =
+                        aircraftDAO.insert(conn, aircraft);
+
+                if (!aircraftInserted) {
+                    conn.rollback();
+                    return "DB_ERROR";
+                }
             }
 
             boolean fullyDelivered =
@@ -631,131 +659,4 @@ public class ContractService {
 
     }
     
-    public String registerDelivery(int contractId) {
-
-        Connection conn = null;
-
-        try {
-
-            conn = contractDAO.openConnection();
-
-            conn.setAutoCommit(false);
-
-            ResultSet rs =
-                    deliveryDAO.getNextPendingDelivery(
-                            conn,
-                            contractId);
-
-            if (!rs.next()) {
-
-                conn.rollback();
-
-                return "NO_PENDING_DELIVERY";
-            }
-
-            int deliveryId =
-                    rs.getInt("Delivery_ID");
-
-            int quantity =
-                    rs.getInt("Quantity_Expected");
-
-            boolean updated =
-                    deliveryDAO.registerDelivery(
-                            conn,
-                            deliveryId,
-                            quantity);
-
-            if (!updated) {
-
-                conn.rollback();
-
-                return "DB_ERROR";
-            }
-
-            Contract contract =
-                    contractDAO.findById(contractId);
-
-            for (int i = 0; i < quantity; i++) {
-
-                Aircraft aircraft = new Aircraft();
-
-                aircraft.setModelId(
-                        contract.getModelId());
-
-                aircraft.setStatus("Flight Ready");
-
-                aircraft.setFlightHours(BigDecimal.ZERO);
-
-                aircraft.setNextServiceThreshold(200);
-
-                aircraft.setSerialNumber(
-
-                        "TMP-" +
-
-                        UUID.randomUUID()
-
-                                .toString()
-
-                                .substring(0,8)
-
-                );
-
-                aircraftDAO.insert(
-                        conn,
-                        aircraft);
-            }
-
-            int remaining =
-                    deliveryDAO.countPendingDeliveries(
-                            conn,
-                            contractId);
-
-            if (remaining == 0) {
-
-                contractDAO.updateStatus(
-                        conn,
-                        contractId,
-                        "ΟΛΟΚΛΗΡΩΜΕΝΗ");
-
-            } else {
-
-                contractDAO.updateStatus(
-                        conn,
-                        contractId,
-                        "ΕΝΕΡΓΗ - ΜΕΡΙΚΗ ΠΑΡΑΔΟΣΗ");
-
-            }
-
-            conn.commit();
-
-            return "SUCCESS";
-
-        }
-        catch (Exception ex) {
-
-            ex.printStackTrace();
-
-            try {
-
-                if (conn != null)
-                    conn.rollback();
-
-            } catch (Exception ignored) {
-            }
-
-            return "DB_ERROR";
-
-        }
-        finally {
-
-            try {
-
-                if (conn != null)
-                    conn.close();
-
-            } catch (Exception ignored) {
-            }
-
-        }
-    }
 }

@@ -118,9 +118,79 @@ public class DeliveryDialogController {
                 return;
             }
 
-            AlertWrapper.showSuccess(
-                    "Έλεγχος",
-                    "Οι έλεγχοι ολοκληρώθηκαν επιτυχώς.");
+            String result =
+                    contractService.registerDelivery(
+                            contractId,
+                            selected.getDeliveryId(),
+                            delivered);
+
+            switch (result) {
+
+                case "SUCCESS_FULLY_DELIVERED":
+
+                    AlertWrapper.showSuccess(
+                            "Επιτυχία",
+                            "Η παράδοση καταχωρήθηκε επιτυχώς. Η σύμβαση ολοκληρώθηκε (ΠΑΡΑΔΟΘΗΚΕ).");
+
+                    loadDeliveries();
+
+                    break;
+
+                case "SUCCESS_PARTIALLY_DELIVERED":
+
+                    AlertWrapper.showSuccess(
+                            "Επιτυχία",
+                            "Η παράδοση καταχωρήθηκε επιτυχώς.");
+
+                    loadDeliveries();
+
+                    break;
+
+                case "CONTRACT_NOT_FOUND":
+
+                    AlertWrapper.showError(
+                            "Σφάλμα",
+                            "Η σύμβαση δεν βρέθηκε.");
+
+                    break;
+
+                case "CONTRACT_CANCELED":
+
+                    AlertWrapper.showError(
+                            "Σφάλμα",
+                            "Η σύμβαση είναι ακυρωμένη και δεν δέχεται παραδόσεις.");
+
+                    break;
+
+                case "CONTRACT_ALREADY_DELIVERED":
+
+                    AlertWrapper.showError(
+                            "Σφάλμα",
+                            "Η σύμβαση έχει ήδη παραδοθεί πλήρως.");
+
+                    break;
+
+                case "INVALID_DELIVERY_QUANTITY":
+
+                    AlertWrapper.showError(
+                            "Μη έγκυρη ποσότητα",
+                            "Η παραδοθείσα ποσότητα δεν είναι έγκυρη για την επιλεγμένη παράδοση.");
+
+                    break;
+
+                
+                case "DB_ERROR":
+                    AlertWrapper.showError(
+                            "Σφάλμα Βάσης Δεδομένων",
+                            "Προέκυψε σφάλμα κατά την εκτέλεση της συναλλαγής στη βάση.");
+                    break;
+                    
+                default:
+                    // Εμφανίζουμε το πραγματικό result για να ξέρουμε τι επέστρεψε το Service
+                    AlertWrapper.showError(
+                            "Σφάλμα Συστήματος",
+                            "Παρουσιάστηκε σφάλμα. Κωδικός σφάλματος από το Service: " + result);
+            }
 
         }
 
