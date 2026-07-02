@@ -124,6 +124,15 @@ public class BudgetService {
 
     }
     
+    /**
+     * Προσθέτει (επιστρέφει) χρήματα στο διαθέσιμο υπόλοιπο του κονδυλίου.
+     * Χρησιμοποιείται κυρίως κατά την ακύρωση συμβάσεων.
+     */
+    public boolean addFundsToBudget(Connection conn, int budgetId, long amount) throws SQLException {
+        // Καλούμε το DAO για να εκτελέσει το SQL Update
+        return budgetDAO.addFundsToBudget(conn, budgetId, amount);
+    }
+    
     public Budget getLatestBudget() {
 
         try {
@@ -144,20 +153,8 @@ public class BudgetService {
     public Budget getLatestBudget(Connection conn) throws SQLException {
         return budgetDAO.getLatestBudget(conn);
     }
-    
-    public void insertBudgetLog(
-            Connection conn,
-            int budgetId,
-            int changedBy,
-            Long oldAmount,
-            long newAmount)
-            throws SQLException {
-
-        budgetDAO.insertBudgetLog(
-                conn,
-                budgetId,
-                changedBy,
-                oldAmount,
-                newAmount);
+        
+    public void insertBudgetLog(Connection conn, int budgetId, int userId, long oldAmount, long newAmount) throws SQLException {
+        budgetDAO.insertBudgetLog(conn, budgetId, userId, oldAmount, newAmount);
     }
 }

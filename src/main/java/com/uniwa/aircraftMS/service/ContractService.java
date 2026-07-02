@@ -659,4 +659,96 @@ public class ContractService {
 
     }
     
+    /**
+     * ΦΑΣΗ 1: Έναρξη διαδικασίας ακύρωσης (Αλλαγή Status)
+     */
+    public String startContractCancellation(int contractId) {
+        try (Connection conn = contractDAO.openConnection()) {
+            
+            Contract contract = contractDAO.findById(conn, contractId);
+            if (contract == null) return "NOT_FOUND";
+            
+            if (!"ΕΝΕΡΓΗ - ΠΡΟΣ ΠΑΡΑΔΟΣΗ".equals(contract.getStatus())) {
+                return "INVALID_STATUS";
+            }
+
+            boolean updated = contractDAO.updateContractStatus(
+                    conn, contractId, "ΥΠΟ ΔΙΑΠΡΑΓΜΑΤΕΥΣΗ (ΑΚΥΡΩΣΗ)");
+            
+            return updated ? "SUCCESS" : "DB_ERROR";
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return "DB_ERROR";
+        }
+    }
+
+    /**
+     * ΦΑΣΗ 2: Οριστική ακύρωση, καταχώρηση ποσού διευθέτησης και επιστροφή χρημάτων στο κονδύλι
+     */
+    public String finalizeContractCancellation(
+            int contractId, 
+            long settlementAmount, 
+            int currentUserId) {
+        
+        Connection conn = null;
+        try {
+            conn = contractDAO.openConnection();
+            conn.setAutoCommit(false);
+
+            Contract contract = contractDAO.findById(conn, contractId);
+            if (contract == null) {
+                conn.rollback();
+                return "NOT_FOUND";
+            }
+            
+            if (!"ΥΠΟ ΔΙΑΠΡΑΓΜΑΤΕΥΣΗ (ΑΚΥΡΩΣΗ)".equals(contract.getStatus())) {
+                conn.rollback();
+                return "INVALID_STATUS";
+            }
+
+            // 1. Ενημέρωση της σύμβασης (status = ΑΚΥΡΩΜΕΝΗ, ποσό διευθέτησης)
+            boolean updated = contractDAO.updateContractForCancellation(
+                    conn, contractId, settlementAmount, "ΑΚΥΡΩΜΕΝΗ");
+            
+            if (!updated) {
+                conn.rollback();
+                return "DB_ERROR";
+            }
+
+            // 2. Ενημέρωση Κονδυλίου (επιστροφή χρημάτων)
+            Budget currentBudget = budgetService.getLatestBudget(conn);
+            if (currentBudget != null) {
+                long oldAmount = currentBudget.getRemainingBalance();
+                long newAmount = oldAmount + settlementAmount; // Τα λεφτά επιστρέφουν στο ταμείο
+
+                /* 
+                 * ΠΡΟΣΟΧΗ: Υποθέτω ότι στο BudgetService έχεις μια μέθοδο για προσθήκη χρημάτων.
+                 * Αν η μέθοδος σου λέγεται αλλιώς (π.χ. addFundsToBudget), άλλαξε το όνομα παρακάτω.
+                 * Αν δεν την έχεις φτιάξει, πρέπει να φτιαχτεί στο BudgetDAO: 
+                 * UPDATE budgets SET Remaining_Balance = Remaining_Balance + ? WHERE Budget_ID = ?
+                 */
+                boolean budgetUpdated = budgetService.addFundsToBudget(conn, currentBudget.getBudgetId(), settlementAmount);
+                
+                if (!budgetUpdated) {
+                    conn.rollback();
+                    return "BUDGET_ERROR";
+                }
+
+                // Ενημέρωση του audit log του κονδυλίου
+                budgetService.insertBudgetLog(
+                        conn, currentBudget.getBudgetId(), currentUserId, oldAmount, newAmount);
+            }
+
+            conn.commit();
+            return "SUCCESS";
+
+        } catch (SQLException e) {
+            try { if (conn != null) conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+            e.printStackTrace();
+            return "DB_ERROR";
+        } finally {
+            try { if (conn != null) { conn.setAutoCommit(true); conn.close(); } } catch (SQLException ex) { ex.printStackTrace(); }
+        }
+    }
 }

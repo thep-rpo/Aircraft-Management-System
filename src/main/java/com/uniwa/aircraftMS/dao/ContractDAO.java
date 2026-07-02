@@ -869,4 +869,27 @@ public class ContractDAO extends BaseDAO<Contract> {
 
         return deliveries;
     }
+    
+    // Μέθοδος αποκλειστικά για το 2ο στάδιο της ακύρωσης (οριστικοποίηση)
+    public boolean updateContractForCancellation(
+            Connection conn, 
+            int contractId, 
+            long settlementAmount, 
+            String status) throws SQLException {
+
+        String sql =
+                "UPDATE contracts " +
+                "SET Status = ?, " +
+                "    Settlement_Amount = ? " +
+                "WHERE Contract_ID = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, status);
+            stmt.setLong(2, settlementAmount);
+            stmt.setInt(3, contractId);
+
+            return stmt.executeUpdate() == 1;
+        }
+    }
 }

@@ -164,7 +164,7 @@
 					<Button fx:id="btnViewContract" text="Προβολή" onAction="#handleViewContract"/>
 					<Button fx:id="btnModify" text="Τροποποίηση" onAction="#handleModifyContract" style="-fx-base: #ffc107;" />
                     <Button fx:id="btnDeliver" text="Καταχώρηση Παράδοσης" onAction="#handleDeliverContract" style="-fx-base: #17a2b8;" textFill="WHITE"/>
-                    <Button fx:id="btnCancel" text="Ακύρωση" style="-fx-base: #dc3545;" textFill="WHITE" />
+                    <Button fx:id="btnCancel" text="Ακύρωση" onAction="#handleCancelContract" style="-fx-base: #dc3545;" textFill="WHITE" />
                 </HBox>
 
             </VBox>

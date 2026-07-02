@@ -32,6 +32,11 @@ import javafx.scene.control.Label;
 import com.uniwa.aircraftMS.dto.ContractEditDTO;
 
 import java.io.IOException;
+import java.io.File;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Button;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
 public class ContractsController {
 
@@ -668,5 +673,134 @@ public class ContractsController {
         txtDeliveryQuantity.clear();
         
         lblRemainingBudget.setStyle("-fx-font-weight:bold;");
+    }
+    
+    @FXML
+    private void handleCancelContract() {
+        ContractTableDTO selected = contractsTable.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            AlertWrapper.showError("Σφάλμα", "Παρακαλώ επιλέξτε μία σύμβαση προς ακύρωση.");
+            return;
+        }
+
+        String currentStatus = selected.getStatus();
+
+        // Έλεγχος εξαίρεσης Use Case (Other 2: Δεν επιτρέπεται αν έχει ΠΑΡΑΔΟΘΗΚΕ)
+        if ("ΠΑΡΑΔΟΘΗΚΕ".equals(currentStatus)) {
+            AlertWrapper.showError("Σφάλμα", "Δεν επιτρέπεται η ακύρωση της σύμβασης όταν βρίσκεται στην κατάσταση 'ΠΑΡΑΔΟΘΗΚΕ'.");
+            return;
+        }
+
+        if ("ΑΚΥΡΩΜΕΝΗ".equals(currentStatus)) {
+            AlertWrapper.showError("Πληροφορία", "Η συγκεκριμένη σύμβαση είναι ήδη ακυρωμένη.");
+            return;
+        }
+
+        if ("ΕΝΕΡΓΗ - ΠΡΟΣ ΠΑΡΑΔΟΣΗ".equals(currentStatus)) {
+            
+            // ΦΑΣΗ 1: Μήνυμα επιβεβαίωσης "Ναι ή Όχι"
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Ακύρωση Σύμβασης");
+            confirm.setHeaderText("Μήνυμα προειδοποίησης");
+            confirm.setContentText("Θέλετε σίγουρα να ακυρώσετε την σύμβαση;");
+            
+            ButtonType btnYes = new ButtonType("Ναι");
+            ButtonType btnNo = new ButtonType("Όχι");
+            confirm.getButtonTypes().setAll(btnYes, btnNo);
+
+            confirm.showAndWait().ifPresent(response -> {
+                if (response == btnYes) {
+                    String result = contractService.startContractCancellation(selected.getContractId());
+                    if ("SUCCESS".equals(result)) {
+                        AlertWrapper.showSuccess("Επιτυχία", "Έναρξη διαδικασίας ακύρωσης της σύμβασης.");
+                        loadContracts(); // Ανανέωση του TableView
+                    } else {
+                        AlertWrapper.showError("Σφάλμα", "Η διαδικασία απέτυχε (" + result + ").");
+                    }
+                }
+            });
+
+        } else if ("ΥΠΟ ΔΙΑΠΡΑΓΜΑΤΕΥΣΗ (ΑΚΥΡΩΣΗ)".equals(currentStatus)) {
+            // ΦΑΣΗ 2: Εμφάνιση της δυναμικής φόρμας
+            showFinalizeCancellationDialog(selected.getContractId());
+        }
+    }
+
+    // Φόρμα ακύρωσης φτιαγμένη εξ ολοκλήρου με κώδικα (Programmatic UI)
+    private void showFinalizeCancellationDialog(int contractId) {
+        Stage dialogStage = new Stage();
+        dialogStage.setTitle("Φόρμα Ακύρωσης Σύμβασης");
+        dialogStage.initModality(Modality.APPLICATION_MODAL);
+
+        VBox vbox = new VBox(15);
+        vbox.setPadding(new javafx.geometry.Insets(20));
+        vbox.setStyle("-fx-font-size: 14px;");
+
+        // Πεδίο 1: Ημερομηνία έναρξης (συμπληρώνεται αυτόματα από το σύστημα)
+        Label lblDate = new Label("Ημερομηνία: " + LocalDate.now().toString());
+        
+        // Πεδίο 2: Τελικό Ποσό Διευθέτησης
+        Label lblAmount = new Label("Τελικό Ποσό Διευθέτησης (€):");
+        TextField txtAmount = new TextField();
+        txtAmount.setPromptText("Εισάγετε το ποσό επιστροφής");
+
+        // Πεδίο 3: Επισύναψη εγγράφου συμφωνίας διαπραγματεύσεων (μορφή pdf)
+        Label lblPdf = new Label("Έγγραφο Συμφωνίας (PDF):");
+        Button btnSelectPdf = new Button("Επιλογή Αρχείου...");
+        Label lblSelectedFile = new Label("Δεν έχει επιλεγεί αρχείο.");
+        lblSelectedFile.setStyle("-fx-font-size: 12px; -fx-text-fill: gray;");
+        
+        final File[] selectedPdf = {null};
+        
+        btnSelectPdf.setOnAction(e -> {
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Επιλογή Εγγράφου Διαπραγμάτευσης");
+            fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF Files", "*.pdf"));
+            File file = fileChooser.showOpenDialog(dialogStage);
+            
+            if (file != null) {
+                selectedPdf[0] = file;
+                lblSelectedFile.setText(file.getName());
+            }
+        });
+
+        // Κουμπί υποβολής της φόρμας
+        Button btnSubmit = new Button("Οριστική Ακύρωση");
+        btnSubmit.setStyle("-fx-background-color: #d9534f; -fx-text-fill: white; -fx-font-weight: bold;");
+        
+        btnSubmit.setOnAction(e -> {
+            if (txtAmount.getText().trim().isEmpty() || selectedPdf[0] == null) {
+                AlertWrapper.showError("Σφάλμα συμπλήρωσης", "Παρακαλώ συμπληρώστε το ποσό και επισυνάψτε το PDF συμφωνίας.");
+                return;
+            }
+            try {
+                long amount = Long.parseLong(txtAmount.getText().trim());
+                if (amount < 0) throw new NumberFormatException();
+
+                // Εδώ, εναλλακτικά, θα μπορούσες να γράψεις κώδικα για να αποθηκεύσεις (upload) το PDF 
+                // σε έναν φάκελο του συστήματος, π.χ. στο /uploads/contracts/
+
+                int userId = SessionManager.getInstance().getUserId();
+                String result = contractService.finalizeContractCancellation(contractId, amount, userId);
+                
+                if ("SUCCESS".equals(result)) {
+                    AlertWrapper.showSuccess("Επιτυχία", "Η σύμβαση ακυρώθηκε οριστικά (ΑΚΥΡΩΜΕΝΗ) και το κονδύλι ενημερώθηκε.");
+                    dialogStage.close();
+                    loadContracts();
+                    loadRemainingBudget();
+                } else {
+                    AlertWrapper.showError("Σφάλμα", "Η οριστική ακύρωση απέτυχε (" + result + ").");
+                }
+
+            } catch (NumberFormatException ex) {
+                AlertWrapper.showError("Λάθος Μορφή", "Το ποσό διευθέτησης πρέπει να είναι ένας θετικός ακέραιος αριθμός.");
+            }
+        });
+
+        vbox.getChildren().addAll(lblDate, lblAmount, txtAmount, lblPdf, btnSelectPdf, lblSelectedFile, btnSubmit);
+        Scene scene = new Scene(vbox, 400, 380);
+        dialogStage.setScene(scene);
+        dialogStage.showAndWait();
     }
 }

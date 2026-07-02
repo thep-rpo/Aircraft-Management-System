@@ -230,5 +230,36 @@ public class BudgetDAO extends BaseDAO<Budget> {
         return getConnection();
     }
     
+    /**
+     * Ενημερώνει το κονδύλι προσθέτοντας το ποσό διευθέτησης στο Remaining_Balance.
+     */
+    public boolean addFundsToBudget(Connection conn, int budgetId, long amount) throws SQLException {
+        
+        String sql = 
+                "UPDATE budget " +
+                "SET Remaining_Balance = Remaining_Balance + ? " +
+                "WHERE Budget_ID = ?";
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            stmt.setLong(1, amount);
+            stmt.setInt(2, budgetId);
+            
+            return stmt.executeUpdate() == 1; // Επιστρέφει true αν ενημερώθηκε επιτυχώς 1 εγγραφή
+        }
+    }
+    
+    public void insertBudgetLog(Connection conn, int budgetId, int userId, long oldAmount, long newAmount) throws SQLException {
+        String sql = "INSERT INTO budget_log (Budget_ID, Changed_By, Old_Amount, New_Amount) VALUES (?, ?, ?, ?)";
+        
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, budgetId);
+            stmt.setInt(2, userId);
+            stmt.setLong(3, oldAmount);
+            stmt.setLong(4, newAmount);
+            stmt.executeUpdate();
+        }
+    }
+    
     @Override public boolean delete(Object id) { return false; }
 }
