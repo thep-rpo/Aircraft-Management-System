@@ -9,15 +9,22 @@ import javafx.stage.StageStyle;
 
 public class Main extends Application {
 
-    @Override
+	@Override
     public void start(Stage primaryStage) {
         try {
             Parent root = FXMLLoader.load(getClass().getResource("/com/uniwa/aircraftMS/view/login.fxml"));
             
-            primaryStage.setTitle("Σύστημα Διαχείρισης Προμηθειών & Στόλου - Είσοδος");
-            primaryStage.setScene(new Scene(root));
+            Scene scene = new Scene(root);
+            
+            scene.setFill(javafx.scene.paint.Color.TRANSPARENT);
+            
+            primaryStage.setTitle("Σύστημα Διαχείρισης Πτήσεων & Στόλου");
+            
+            primaryStage.setScene(scene);
+            
+            primaryStage.initStyle(StageStyle.TRANSPARENT);
+            
             primaryStage.centerOnScreen();
-            primaryStage.initStyle(StageStyle.UNDECORATED);
             primaryStage.show();
             
         } catch(Exception e) {

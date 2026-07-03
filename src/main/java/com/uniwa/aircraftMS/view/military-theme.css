@@ -1,4 +1,6 @@
-/* --- Βασικό Φόντο και Γραμματοσειρά για όλα τα στοιχεία --- */
+/* ========================================================
+   ΒΑΣΙΚΟ ΦΟΝΤΟ & ΓΡΑΜΜΑΤΟΣΕΙΡΑ
+======================================================== */
 .root, .vbox, .hbox, .grid-pane, .border-pane, .pane, .anchor-pane {
     -fx-background-color: #1e1e1e;
     -fx-font-family: "Segoe UI", Helvetica, Arial, sans-serif;
@@ -10,31 +12,43 @@
     -fx-text-fill: #e0e0e0;
 }
 
-/* --- Κουμπιά (Buttons) - Χακί / Olive Drab --- */
+/* ========================================================
+   ΚΟΥΜΠΙΑ (Buttons)
+======================================================== */
 .button {
     -fx-background-color: #4b5320;
     -fx-text-fill: white;
     -fx-font-weight: bold;
-    -fx-background-radius: 4px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
     -fx-padding: 8px 15px;
     -fx-cursor: hand;
 }
 
 .button:hover {
-    -fx-background-color: #6b772e; /* Πιο ανοιχτό χακί στο hover */
+    -fx-background-color: #6b772e;
 }
 
 .button:pressed {
     -fx-background-color: #363c17;
 }
 
-/* --- Πεδία Κειμένου (TextFields) και ComboBox --- */
+.action-button {
+    -fx-padding: 8px 15px;
+    -fx-background-radius: 8px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+/* ========================================================
+   ΠΕΔΙΑ ΚΕΙΜΕΝΟΥ & COMBOBOX
+======================================================== */
 .text-field, .combo-box, .combo-box .list-cell {
     -fx-background-color: #2b2b2b;
     -fx-text-fill: white;
     -fx-border-color: #4b5320;
-    -fx-border-radius: 3px;
-    -fx-background-radius: 3px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
     -fx-padding: 5px;
 }
 
@@ -53,7 +67,142 @@
     -fx-text-fill: white;
 }
 
-/* --- Πίνακας Δεδομένων (TableView) --- */
+/* ========================================================
+   MENU BAR & DROPDOWNS
+======================================================== */
+.menu-bar {
+    -fx-background-color: #121212;
+    -fx-border-color: transparent transparent #4b5320 transparent;
+    -fx-border-width: 0 0 2px 0;
+    -fx-padding: 5px;
+}
+
+.menu-bar .label {
+    -fx-text-fill: #e0e0e0;
+    -fx-font-weight: bold;
+}
+
+.menu-bar .menu:hover, .menu-bar .menu:showing {
+    -fx-background-color: #4b5320;
+    -fx-background-radius: 6px;
+}
+
+.context-menu {
+    -fx-background-color: #1e1e1e;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 2px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 5px;
+}
+
+.menu-item {
+    -fx-background-radius: 6px;
+    -fx-padding: 5px 10px;
+}
+
+.menu-item:hover, .menu-item:focused {
+    -fx-background-color: #4b5320;
+    -fx-background-radius: 6px;
+}
+
+.menu-item .label {
+    -fx-text-fill: white;
+}
+
+/* ========================================================
+   TAB PANE (Καρτέλες)
+======================================================== */
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #2b2b2b;
+    -fx-background-radius: 8px 8px 0 0;
+    -fx-padding: 6px 20px;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 1px 1px 0 1px;
+    -fx-border-radius: 8px 8px 0 0;
+    -fx-cursor: hand;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #4b5320;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.tab-pane:focused .tab-header-area .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+.tab-pane .tab-content-area {
+    -fx-background-color: transparent;
+}
+
+/* ========================================================
+   DATE PICKER (Ημερολόγιο)
+======================================================== */
+.date-picker {
+    -fx-background-color: transparent;
+}
+
+.date-picker > .text-field {
+    -fx-background-radius: 8px 0 0 8px;
+    -fx-border-radius: 8px 0 0 8px;
+}
+
+.date-picker > .arrow-button {
+    -fx-background-color: #4b5320;
+    -fx-background-radius: 0 8px 8px 0;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 1px;
+    -fx-cursor: hand;
+}
+
+.date-picker > .arrow-button:hover {
+    -fx-background-color: #6b772e;
+}
+
+.date-picker > .arrow-button > .arrow {
+    -fx-background-color: white;
+}
+
+.date-picker-popup {
+    -fx-background-color: #1e1e1e;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 2px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+.date-picker-popup .month-year-pane {
+    -fx-background-color: #121212;
+}
+
+.date-picker-popup .day-cell {
+    -fx-background-color: #2b2b2b;
+    -fx-text-fill: white;
+    -fx-background-radius: 4px;
+}
+
+.date-picker-popup .day-cell:hover {
+    -fx-background-color: #4b5320;
+}
+
+.date-picker-popup .selected {
+    -fx-background-color: #8c9e47;
+    -fx-text-fill: #121212;
+    -fx-font-weight: bold;
+}
+
+/* ========================================================
+   TABLE VIEW (Πίνακας - Dark Theme)
+======================================================== */
 .table-view {
     -fx-background-color: #1e1e1e;
     -fx-border-color: #4b5320;
@@ -71,7 +220,7 @@
 }
 
 .table-view .column-header .label {
-    -fx-text-fill: #8c9e47; /* Ανοιχτό λαδί για τους τίτλους */
+    -fx-text-fill: #8c9e47; 
     -fx-font-weight: bold;
 }
 
@@ -93,35 +242,71 @@
     -fx-border-color: transparent transparent #2b2b2b transparent;
 }
 
-/* --- Ρυθμίσεις για την Κεντρική Μπάρα Μενού --- */
-.menu-bar {
+/* --- Διόρθωση λευκών κενών & άδειου πίνακα --- */
+.table-view .filler {
     -fx-background-color: #121212;
-    -fx-border-color: transparent transparent #4b5320 transparent;
-    -fx-border-width: 0 0 2px 0;
-    -fx-padding: 5px;
+    -fx-border-color: #2b2b2b;
+    -fx-border-width: 0 0 1px 0;
 }
 
-.menu-bar .label {
-    -fx-text-fill: #e0e0e0;
+.table-view .empty {
+    -fx-background-color: #1e1e1e;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #a0a0a0;
+}
+
+/* ========================================================
+   TITLED PANE (Αναδιπλούμενα Πλαίσια - ΝΕΟ)
+======================================================== */
+.titled-pane {
+    -fx-background-color: transparent;
+}
+
+.titled-pane > .title {
+    -fx-background-color: #121212;
+    -fx-border-color: #4b5320;
+    -fx-border-width: 0 0 1px 0;
+    -fx-background-radius: 5px 5px 0 0;
+    -fx-padding: 8px 10px;
+}
+
+.titled-pane > .title > .text {
+    -fx-fill: #8c9e47;
     -fx-font-weight: bold;
 }
 
-/* Όταν ο χρήστης περνάει το ποντίκι πάνω από τις 5 επιλογές */
-.menu-bar .menu:hover, .menu-bar .menu:showing {
-    -fx-background-color: #4b5320;
-}
-
-/* Τα αναπτυσσόμενα μενού (Dropdowns) */
-.context-menu {
+.titled-pane > .content {
     -fx-background-color: #1e1e1e;
     -fx-border-color: #4b5320;
+    -fx-border-width: 1px 1px 1px 1px;
+    -fx-background-radius: 0 0 5px 5px;
+    -fx-padding: 10px;
+}
+
+/* ========================================================
+   LIST VIEW (Λίστες - π.χ. Εμπλεκόμενα Αεροσκάφη - ΝΕΟ)
+======================================================== */
+.list-view {
+    -fx-background-color: #2b2b2b;
+    -fx-border-color: #4b5320;
     -fx-border-width: 1px;
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
 }
 
-.menu-item:hover, .menu-item:focused {
+.list-view .list-cell {
+    -fx-background-color: #2b2b2b;
+    -fx-text-fill: #e0e0e0;
+    -fx-padding: 6px 10px;
+}
+
+.list-view .list-cell:selected {
     -fx-background-color: #4b5320;
+    -fx-text-fill: white;
 }
 
-.menu-item .label {
-    -fx-text-fill: white;
+.list-view .list-cell:hover {
+    -fx-background-color: #3a4020;
 }

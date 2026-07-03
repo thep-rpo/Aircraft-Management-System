@@ -28,6 +28,7 @@ public class MainMenuController {
             if (titleBar != null && titleBar.getScene() != null) {
                 Stage stage = (Stage) titleBar.getScene().getWindow();
                 UiUtils.makeDraggable(stage, titleBar);
+                stage.setResizable(true);
             }
         });
 

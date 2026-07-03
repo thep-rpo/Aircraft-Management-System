@@ -19,6 +19,7 @@ public class WindowWrapper {
             Parent root = loader.load();
 
             Scene scene = new Scene(root);
+            scene.setFill(javafx.scene.paint.Color.TRANSPARENT);
 
             // --- ΕΦΑΡΜΟΓΗ ΤΟΥ MILITARY THEME ---
             URL cssUrl = WindowWrapper.class.getResource(THEME_PATH);
