@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 public class Main extends Application {
 
@@ -16,6 +17,7 @@ public class Main extends Application {
             primaryStage.setTitle("Σύστημα Διαχείρισης Προμηθειών & Στόλου - Είσοδος");
             primaryStage.setScene(new Scene(root));
             primaryStage.centerOnScreen();
+            primaryStage.initStyle(StageStyle.UNDECORATED);
             primaryStage.show();
             
         } catch(Exception e) {

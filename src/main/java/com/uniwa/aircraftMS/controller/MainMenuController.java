@@ -8,6 +8,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
@@ -18,9 +19,18 @@ public class MainMenuController {
     @FXML private StackPane contentArea;
     @FXML private MenuBar menuBar;
     @FXML private Label lblStatus;
+    
+    @FXML private HBox titleBar;
 
     @FXML
     public void initialize() {
+        Platform.runLater(() -> {
+            if (titleBar != null && titleBar.getScene() != null) {
+                Stage stage = (Stage) titleBar.getScene().getWindow();
+                UiUtils.makeDraggable(stage, titleBar);
+            }
+        });
+
         SessionManager session = SessionManager.getInstance();
 
         if (!session.isLoggedIn()) {
@@ -115,5 +125,17 @@ public class MainMenuController {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    @FXML
+    private void handleClose() {
+        Platform.exit();
+        System.exit(0);
+    }
+
+    @FXML
+    private void handleMinimize() {
+        Stage stage = (Stage) titleBar.getScene().getWindow();
+        stage.setIconified(true);
     }
 }

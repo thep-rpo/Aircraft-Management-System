@@ -5,21 +5,38 @@ import java.sql.SQLException;
 import com.uniwa.aircraftMS.dao.UserDAO;
 import com.uniwa.aircraftMS.service.UserService;
 import com.uniwa.aircraftMS.utils.AlertWrapper;
+import com.uniwa.aircraftMS.utils.UiUtils;
 import com.uniwa.aircraftMS.utils.WindowWrapper;
 
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
 public class LoginController {
 
     @FXML private TextField usernameField;
     @FXML private PasswordField passwordField;
+    
+    @FXML private HBox titleBar;
 
     private final UserService userService = new UserService(new UserDAO());
+
+    @FXML
+    public void initialize() {
+        Platform.runLater(() -> {
+            if (titleBar != null && titleBar.getScene() != null) {
+                Stage stage = (Stage) titleBar.getScene().getWindow();
+                UiUtils.makeDraggable(stage, titleBar);
+            }
+        });
+
+        UiUtils.enableCtrlBackspace(usernameField, passwordField);
+    }
 
     @FXML
     public void handleLogin(ActionEvent event) {
@@ -45,5 +62,17 @@ public class LoginController {
             AlertWrapper.showError("Σφάλμα Βάσης", "Αδυναμία επικοινωνίας με τον διακομιστή.");
             e.printStackTrace();
         }
+    }
+
+    @FXML
+    private void handleClose() {
+        Platform.exit();
+        System.exit(0);
+    }
+
+    @FXML
+    private void handleMinimize() {
+        Stage stage = (Stage) titleBar.getScene().getWindow();
+        stage.setIconified(true);
     }
 }
