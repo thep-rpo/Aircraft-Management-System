@@ -73,4 +73,23 @@ public class MissionServiceTest {
             });
         }
     }
+    
+    @Test
+    public void testDisengageAircraftFromMission_EmptyListThrowsException() {
+    	//Ελέγχει ότι δεν μπορείς να αποδεσμεύσεις αεροσκάφη αν δεν επιλέξεις κανένα από τη λίστα.
+        try (MockedConstruction<MissionDAO> mockedDao = Mockito.mockConstruction(MissionDAO.class)) {
+            
+            MissionService missionService = new MissionService();
+            
+            // Δημιουργούμε μια άδεια λίστα επιλογών
+            List<String> emptyList = Arrays.asList();
+            
+            // Περιμένουμε exception αν η λίστα είναι άδεια κατά την αποδέσμευση
+            Exception exception = assertThrows(IllegalArgumentException.class, () -> {
+                missionService.disengageAircraftFromMission(10, emptyList);
+            });
+            
+            assertEquals("Invalid Data Format", exception.getMessage(), "Πρέπει να πετάει exception αν η λίστα αεροσκαφών είναι άδεια.");
+        }
+    }
 }
