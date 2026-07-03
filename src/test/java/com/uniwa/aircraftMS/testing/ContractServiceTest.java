@@ -64,4 +64,38 @@ public class ContractServiceTest {
         
         assertEquals("INVALID_DELIVERY_QUANTITY", result, "Πρέπει να επιστρέφει σφάλμα όταν οι παραδόσεις δεν ισούνται με τη συνολική ποσότητα.");
     }
+    
+    @Test
+    public void testRegisterDelivery_ZeroOrNegativeQuantityReturnsError() {
+        ContractService service = new ContractService();
+        
+        // Προσπαθούμε να καταχωρήσουμε παραλαβή για 0 αεροσκάφη
+        String resultZero = service.registerDelivery(1, 100, 0);
+        // Προσπαθούμε να καταχωρήσουμε παραλαβή για αρνητικό αριθμό (-2)
+        String resultNegative = service.registerDelivery(1, 100, -2);
+        
+        // Το σύστημα πρέπει να μας "κόψει" με το κατάλληλο μήνυμα λάθους
+        assertEquals("INVALID_DELIVERY_QUANTITY", resultZero, "Η καταχώρηση 0 αεροσκαφών πρέπει να απορρίπτεται.");
+        assertEquals("INVALID_DELIVERY_QUANTITY", resultNegative, "Η καταχώρηση αρνητικών αεροσκαφών πρέπει να απορρίπτεται.");
+    }
+
+    @Test
+    public void testModifyContract_MismatchedDeliveriesReturnsError() {
+        ContractService service = new ContractService();
+        
+        Contract c = new Contract();
+        c.setContractId(1);
+        c.setQuantity(5); // Η τροποποιημένη σύμβαση λέει 5 αεροσκάφη
+        
+        // Φτιάχνουμε ένα ψεύτικο DTO που λέει ότι θα παραδοθούν μόνο 3
+        DeliveryScheduleDTO mockDelivery = Mockito.mock(DeliveryScheduleDTO.class);
+        Mockito.when(mockDelivery.getQuantity()).thenReturn(3);
+        
+        List<DeliveryScheduleDTO> deliveries = Arrays.asList(mockDelivery);
+
+        // Καλούμε την modifyContract (όχι την create)
+        String result = service.modifyContract(c, deliveries);
+        
+        assertEquals("INVALID_DELIVERY_QUANTITY", result, "Η τροποποίηση πρέπει να ακυρώνεται αν οι ποσότητες δεν ταιριάζουν.");
+    }
 }
