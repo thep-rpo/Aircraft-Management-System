@@ -22,6 +22,10 @@ public class Main extends Application {
             
             primaryStage.setScene(scene);
             
+            primaryStage.setResizable(true);   
+            primaryStage.setMinWidth(600.0);
+            primaryStage.setMinHeight(400.0);
+            
             primaryStage.initStyle(StageStyle.TRANSPARENT);
             
             primaryStage.centerOnScreen();
