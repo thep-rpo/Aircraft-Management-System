@@ -159,8 +159,8 @@ public class MissionActHistController {
             tblHistory.setItems(FXCollections.observableArrayList(history));
             if (!history.isEmpty()) hasResults = true;
         } else {
-        	List<Mission> scheduled = missionService.getAllScheduledMissions();
-            List<Mission> active = missionService.searchMissions("ACTIVE", from, to, mId, mType, serial, model, numAircraft);
+        	List<Mission> scheduled = missionService.searchMissions("SCHEDULED", from, to, mId, mType, serial, model, numAircraft);
+        	List<Mission> active = missionService.searchMissions("ACTIVE", from, to, mId, mType, serial, model, numAircraft);
             
             tblScheduledAll.setItems(FXCollections.observableArrayList(scheduled));
             tblActive.setItems(FXCollections.observableArrayList(active));
