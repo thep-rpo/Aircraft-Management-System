@@ -190,13 +190,15 @@ public class MissionDAO extends BaseDAO<Mission> {
     public List<Mission> getScheduledMissions() {
         List<Mission> list = new java.util.ArrayList<>();
         
-        // We use a LEFT JOIN to safely grab Required_Quantity and Model_ID from the secondary table
+        // NEW SQL: Added LEFT JOIN for ModelName and a subquery for AssignedCount
         String sql = """
                 SELECT m.Mission_ID, m.Type, m.Mission_Date, m.Duration, m.Status, 
-                       mr.Required_Quantity, mr.Model_ID
+                       mr.Required_Quantity, mr.Model_ID, am.Name AS ModelName,
+                       (SELECT COUNT(*) FROM mission_assignments ma2 WHERE ma2.Mission_ID = m.Mission_ID) AS AssignedCount
                 FROM missions m
                 LEFT JOIN mission_requirements mr ON m.Mission_ID = mr.Mission_ID
-                WHERE m.Status = 'Scheduled' 
+                LEFT JOIN aircraft_models am ON mr.Model_ID = am.Model_ID
+                WHERE m.Status = 'Scheduled'
                 ORDER BY m.Mission_Date DESC
                 """;
         
@@ -211,10 +213,12 @@ public class MissionDAO extends BaseDAO<Mission> {
                 m.setMissionDate(rs.getDate("Mission_Date").toLocalDate());
                 m.setStatus(rs.getString("Status"));
                 m.setDurationHours(rs.getInt("Duration")); 
-                
-                // These now work perfectly because of the JOIN
                 m.setQuantity(rs.getInt("Required_Quantity")); 
                 m.setModelId(rs.getInt("Model_ID"));
+                
+                // --- THE FIXES TO MAKE THE COLUMNS APPEAR ---
+                m.setModelName(rs.getString("ModelName")); 
+                m.setAssignedCount(rs.getInt("AssignedCount")); 
                 
                 list.add(m);
             }

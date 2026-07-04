@@ -6,7 +6,6 @@
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
-<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TextField?>
@@ -76,74 +75,76 @@
         </VBox>
     </top>
 
+    <!-- ======================================================== -->
+    <!--  FIXED CENTER: REMOVED SPLIT PANE. STRETCHES TO BOTTOM    -->
+    <!-- ======================================================== -->
     <center>
-        <SplitPane orientation="VERTICAL" dividerPositions="0.75" style="-fx-background-color: #1e1e1e;">
-            <items>
-                <!-- ================================================================ -->
-                <!-- ADDED SCROLLPANE AROUND THE STACKPANE SO YOU NEVER LOSE BUTTONS  -->
-                <!-- ================================================================ -->
-                <ScrollPane fitToWidth="true" fitToHeight="true" style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
-                    <content>
-                        <StackPane>
-                            <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
-                            
-                            <VBox fx:id="paneProgram" spacing="10" visible="true">
-                                <Label text="Προγραμματισμένες Αποστολές" style="-fx-font-weight: bold; -fx-text-fill: #8c9e47;"/>
-                                <TableView fx:id="tblScheduledAll" VBox.vgrow="ALWAYS">
-                                     <columns>
-                                        <TableColumn text="ID" prefWidth="50"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Ημερομηνία" prefWidth="100"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Τύπος" prefWidth="150"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Μοντέλο" prefWidth="150"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
-                                    </columns>
-                                </TableView>
-                
-                                <Separator style="-fx-background-color: #4b5320;"/>
-                
-                                <Label text="Ενεργές Αποστολές" style="-fx-font-weight: bold; -fx-text-fill: #8c9e47;"/>
-                                <TableView fx:id="tblActive" VBox.vgrow="ALWAYS">
-                                    <columns>
-                                        <TableColumn text="ID" prefWidth="50"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Ημερομηνία" prefWidth="100"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Τύπος" prefWidth="150"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Μοντέλο" prefWidth="150"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
-                                    </columns>
-                                </TableView>
-                                
-                                <HBox spacing="10" alignment="CENTER_RIGHT" VBox.vgrow="NEVER">
-                                    <padding><Insets top="5" bottom="5"/></padding>
-                                    <Button fx:id="btnActivate" text="ACTIVATE MISSION" onAction="#activateMission" styleClass="action-button" style="-fx-background-color: #4CAF50;" disable="true"/>
-                                    <Button fx:id="btnConclude" text="CONCLUDE MISSION" onAction="#concludeMission" styleClass="action-button" style="-fx-background-color: #FF9800;" disable="true"/>
-                                </HBox>
-                            </VBox>
-                
-                            <VBox fx:id="paneHistory" spacing="10" visible="false">
-                                <Label text="Ιστορικό Αποστολών" style="-fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #8c9e47;"/>
-                                <TableView fx:id="tblHistory" VBox.vgrow="ALWAYS">
-                                    <columns>
-                                        <TableColumn text="Mission ID" prefWidth="100"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Ημερομηνία" prefWidth="120"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Τύπος" prefWidth="200"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Κατάσταση" prefWidth="120"><cellValueFactory><PropertyValueFactory property="status"/></cellValueFactory></TableColumn>
-                                        <TableColumn text="Μοντέλο" prefWidth="180"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
-                                    </columns>
-                                </TableView>
-                            </VBox>
-                        </StackPane>
-                    </content>
-                </ScrollPane>
-            </items>
+        <VBox spacing="0" style="-fx-background-color: #1e1e1e;">
             
-            <!-- Bottom section: ListView -->
-            <items>
-                <VBox spacing="10">
-                    <padding><Insets top="10" right="15" bottom="15" left="15"/></padding>
-                    <Label text="Εμπλεκόμενα Αεροσκάφη (Serial Numbers)" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #8c9e47;"/>
-                    <ListView fx:id="listAssignedAircraft" VBox.vgrow="ALWAYS"/>
-                </VBox>
-            </items>
-        </SplitPane>
+            <!-- TOP SECTION: TABLES - VBox.vgrow="ALWAYS" MAKES THIS STRETCH ALL THE WAY DOWN -->
+            <ScrollPane fitToWidth="true" fitToHeight="true" VBox.vgrow="ALWAYS" 
+                        style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
+                <content>
+                    <StackPane maxHeight="Infinity">
+                        <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
+                        
+                        <VBox fx:id="paneProgram" spacing="10" visible="true" maxHeight="Infinity">
+                            <Label text="Προγραμματισμένες Αποστολές" style="-fx-font-weight: bold; -fx-text-fill: #8c9e47;"/>
+                            <!-- ADDED minHeight="150" HERE -->
+                            <TableView fx:id="tblScheduledAll" VBox.vgrow="ALWAYS" minHeight="150">
+                                 <columns>
+                                    <TableColumn text="ID" prefWidth="50"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Ημερομηνία" prefWidth="100"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Τύπος" prefWidth="150"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Μοντέλο" prefWidth="150"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
+                                </columns>
+                            </TableView>
+            
+                            <Separator style="-fx-background-color: #4b5320;"/>
+            
+                            <Label text="Ενεργές Αποστολές" style="-fx-font-weight: bold; -fx-text-fill: #8c9e47;"/>
+                            <!-- ADDED minHeight="150" HERE -->
+                            <TableView fx:id="tblActive" VBox.vgrow="ALWAYS" minHeight="150">
+                                <columns>
+                                    <TableColumn text="ID" prefWidth="50"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Ημερομηνία" prefWidth="100"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Τύπος" prefWidth="150"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Μοντέλο" prefWidth="150"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Αεροσκάφη" prefWidth="100"><cellValueFactory><PropertyValueFactory property="assignedCount"/></cellValueFactory></TableColumn>
+                                </columns>
+                            </TableView>
+                            
+                            <HBox spacing="10" alignment="CENTER_RIGHT" VBox.vgrow="NEVER">
+                                <padding><Insets top="5" bottom="5"/></padding>
+                                <Button fx:id="btnActivate" text="ACTIVATE MISSION" onAction="#activateMission" styleClass="action-button" style="-fx-background-color: #4CAF50;" disable="true"/>
+                                <Button fx:id="btnConclude" text="CONCLUDE MISSION" onAction="#concludeMission" styleClass="action-button" style="-fx-background-color: #FF9800;" disable="true"/>
+                            </HBox>
+                        </VBox>
+            
+                        <VBox fx:id="paneHistory" spacing="10" visible="false" maxHeight="Infinity">
+                            <Label text="Ιστορικό Αποστολών" style="-fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #8c9e47;"/>
+                            <!-- ADDED minHeight="300" HERE -->
+                            <TableView fx:id="tblHistory" VBox.vgrow="ALWAYS" minHeight="300">
+                                <columns>
+                                    <TableColumn text="Mission ID" prefWidth="100"><cellValueFactory><PropertyValueFactory property="id"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Ημερομηνία" prefWidth="120"><cellValueFactory><PropertyValueFactory property="missionDate"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Τύπος" prefWidth="200"><cellValueFactory><PropertyValueFactory property="type"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Κατάσταση" prefWidth="120"><cellValueFactory><PropertyValueFactory property="status"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Μοντέλο" prefWidth="180"><cellValueFactory><PropertyValueFactory property="modelName"/></cellValueFactory></TableColumn>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </StackPane>
+                </content>
+            </ScrollPane>
+
+            <!-- BOTTOM SECTION: LIST VIEW - VBox.vgrow="NEVER" LOCKS IT TO THE BOTTOM -->
+            <VBox spacing="5" VBox.vgrow="NEVER" style="-fx-padding: 0 15 15 15; -fx-background-color: #1e1e1e;">
+                <Label text="Εμπλεκόμενα Αεροσκάφη (Serial Numbers)" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #8c9e47;"/>
+                <ListView fx:id="listAssignedAircraft" prefHeight="100" minHeight="100" VBox.vgrow="NEVER"/>
+            </VBox>
+            
+        </VBox>
     </center>
 </BorderPane>
