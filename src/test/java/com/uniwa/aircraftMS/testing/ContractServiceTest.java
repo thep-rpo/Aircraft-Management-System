@@ -6,6 +6,12 @@ import com.uniwa.aircraftMS.service.ContractService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import com.uniwa.aircraftMS.dao.ContractDAO;
+import com.uniwa.aircraftMS.service.BudgetService;
+import com.uniwa.aircraftMS.dao.AircraftDAO;
+import org.mockito.MockedConstruction;
+import java.sql.Connection;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -97,5 +103,56 @@ public class ContractServiceTest {
         String result = service.modifyContract(c, deliveries);
         
         assertEquals("INVALID_DELIVERY_QUANTITY", result, "Η τροποποίηση πρέπει να ακυρώνεται αν οι ποσότητες δεν ταιριάζουν.");
+    }
+    
+    @Test
+    public void testStartContractCancellation_InvalidStatusReturnsError() throws Exception {
+        try (MockedConstruction<ContractDAO> mockedContractDao = Mockito.mockConstruction(ContractDAO.class);
+             MockedConstruction<BudgetService> mockedBudget = Mockito.mockConstruction(BudgetService.class);
+             MockedConstruction<AircraftDAO> mockedAircraft = Mockito.mockConstruction(AircraftDAO.class)) {
+            
+            ContractService service = new ContractService();
+            ContractDAO mockDao = mockedContractDao.constructed().get(0);
+            
+            // 1. Δημιουργούμε ένα "ψεύτικο" Connection για να μην παίρνουμε null
+            Connection mockConn = Mockito.mock(Connection.class);
+            Mockito.when(mockDao.openConnection()).thenReturn(mockConn);
+            
+            Contract c = new Contract();
+            c.setContractId(3);
+            c.setStatus("ΠΑΡΑΔΟΘΗΚΕ"); // Λάθος status για ακύρωση
+            
+            // 2. Ζητάμε το συγκεκριμένο mockConn
+            Mockito.when(mockDao.findById(Mockito.eq(mockConn), Mockito.eq(3))).thenReturn(c);
+            
+            String result = service.startContractCancellation(3);
+            
+            assertEquals("INVALID_STATUS", result, "Πρέπει να επιστρέφει INVALID_STATUS αν η σύμβαση δεν είναι ΕΝΕΡΓΗ.");
+        }
+    }
+
+    @Test
+    public void testFinalizeContractCancellation_InvalidStatusReturnsError() throws Exception {
+        try (MockedConstruction<ContractDAO> mockedContractDao = Mockito.mockConstruction(ContractDAO.class);
+             MockedConstruction<BudgetService> mockedBudget = Mockito.mockConstruction(BudgetService.class);
+             MockedConstruction<AircraftDAO> mockedAircraft = Mockito.mockConstruction(AircraftDAO.class)) {
+            
+            ContractService service = new ContractService();
+            ContractDAO mockDao = mockedContractDao.constructed().get(0);
+            
+            // 1. Ψεύτικο Connection και εδώ
+            Connection mockConn = Mockito.mock(Connection.class);
+            Mockito.when(mockDao.openConnection()).thenReturn(mockConn);
+            
+            Contract c = new Contract();
+            c.setContractId(5);
+            c.setStatus("ΕΝΕΡΓΗ - ΠΡΟΣ ΠΑΡΑΔΟΣΗ"); // Λάθος status, δεν έχει μπει σε διαπραγμάτευση
+            
+            Mockito.when(mockDao.findById(Mockito.eq(mockConn), Mockito.eq(5))).thenReturn(c);
+            
+            String result = service.finalizeContractCancellation(5, 10000, 1);
+            
+            assertEquals("INVALID_STATUS", result, "Πρέπει να επιστρέφει INVALID_STATUS αν η σύμβαση δεν είναι σε κατάσταση ΥΠΟ ΔΙΑΠΡΑΓΜΑΤΕΥΣΗ.");
+        }
     }
 }
